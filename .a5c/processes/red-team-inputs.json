@@ -1,0 +1,7 @@
+{
+  "projectRoot": "/Users/eyaldavid/fpl experiment",
+  "projectName": "FPL Experiment",
+  "targetFile": "backend/app/prediction/fixture_scorer.py",
+  "targetGrade": 95,
+  "maxIterations": 5
+}

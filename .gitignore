@@ -47,11 +47,23 @@ htmlcov/
 .pytest_cache/
 coverage/
 
+# Firebase
+.firebase/
+
+# Locked build output
+frontend/out_locked/
+
+# OMC local config
+.omc/
+
 # Misc
 *.log
 *.tmp
 .ruff_cache/
-.a5c/
+# Babysitter runtime (keep skills/processes/agents tracked)
+.a5c/runs/
+.a5c/node_modules/
+.a5c/package-lock.json
 .claude/
 ccusage_report.csv
 export_csv.js

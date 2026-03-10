@@ -1,0 +1,7 @@
+{
+  "targetQuality": 98,
+  "maxIterations": 5,
+  "backendUrl": "https://fpl-picker-backend-567427318686.us-east1.run.app",
+  "frontendUrl": "https://fpl-picker-app.web.app",
+  "testTeamId": 11599575
+}

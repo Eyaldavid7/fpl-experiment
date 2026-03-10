@@ -1,0 +1,15 @@
+{
+  "projectName": "FPL Picker - Ensemble Predictor",
+  "projectRoot": "/Users/eyaldavid/fpl experiment",
+  "reportOutputPath": "/Users/eyaldavid/fpl experiment/reports/ensemble-security-audit.html",
+  "techStack": {
+    "backend": "Python 3.11+, FastAPI",
+    "database": "Firestore",
+    "hosting": "Cloud Run, Firebase Hosting"
+  },
+  "auditDomains": ["owasp", "patterns", "businessLogic"],
+  "knownComponents": [
+    "backend/app/prediction/ensemble.py - Weighted ensemble combiner for FPL prediction models"
+  ],
+  "scanScope": "backend/app/prediction/ensemble.py"
+}

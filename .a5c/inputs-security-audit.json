@@ -1,0 +1,22 @@
+{
+  "projectName": "FPL Experiment",
+  "projectRoot": "/Users/eyaldavid/fpl experiment",
+  "reportOutputPath": "/Users/eyaldavid/fpl experiment/reports/security-audit-report.html",
+  "techStack": {
+    "frontend": "Next.js (React, TypeScript)",
+    "backend": "Python (FastAPI/Flask)",
+    "database": "Firestore",
+    "auth": "Firebase Auth",
+    "hosting": "Firebase Hosting",
+    "cicd": "Makefile"
+  },
+  "auditDomains": ["recon", "owasp", "patterns", "secrets", "dependencies", "cloud", "frontend"],
+  "knownComponents": [
+    "Python backend (backend/app/) - prediction engine, optimization, transfers",
+    "Next.js frontend (frontend/)",
+    "Firestore database with security rules (firestore.rules)",
+    "Firebase hosting config (firebase.json)",
+    "Rate limiting module (backend/app/rate_limit.py)",
+    "Export/utility scripts (export_csv.js)"
+  ]
+}

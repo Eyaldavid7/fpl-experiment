@@ -1,0 +1,6 @@
+{
+  "projectName": "fpl-picker",
+  "targetQuality": 85,
+  "maxIterations": 3,
+  "researchSummary": "Based on analysis of 5 FPL optimization research sources (arXiv 2505.02170v1/v2, FPL_LP_GA GitHub, Medium article, Alps Code blog). Key findings: ILP with binary variables is the gold standard for squad selection. ARIMA(1,0,0) rolling window is the best predictor (704 pts). Weighted average is most consistent. Hybrid ML (Ridge+XGBoost, lambda=2/3) provides explainability via SHAP. 3-5-2 formation is emergent optimal. Gaps to fill: transfer planning, chip strategy, effective ownership, multi-GW optimization."
+}

@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Security Audit Report — FPL Picker Ensemble Predictor</title>
+<style>
+  /* ─── Reset & Base ─── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-base:      #0a0c10;
+    --bg-surface:   #111318;
+    --bg-card:      #161b22;
+    --bg-card-alt:  #1c2128;
+    --border:       #30363d;
+    --border-glow:  #21262d;
+    --text-primary: #e6edf3;
+    --text-secondary: #8b949e;
+    --text-muted:   #484f58;
+    --accent-blue:  #388bfd;
+    --accent-teal:  #39d353;
+
+    --c-critical:   #FF1744;
+    --c-high:       #FF9100;
+    --c-medium:     #FFC400;
+    --c-low:        #00E676;
+    --c-info:       #448AFF;
+
+    --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+  }
+
+  html { font-size: 15px; scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ─── Scanline overlay ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ─── Page wrapper ─── */
+  .page {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ─── Header bar ─── */
+  .header-bar {
+    background: linear-gradient(90deg, #0d1117 0%, #161b22 50%, #0d1117 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 52px;
+  }
+
+  .header-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    letter-spacing: 0.04em;
+  }
+
+  .header-brand .dot {
+    width: 8px;
+    height: 8px;
+    background: var(--c-low);
+    border-radius: 50%;
+    box-shadow: 0 0 6px var(--c-low);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 6px var(--c-low); }
+    50% { opacity: 0.5; box-shadow: 0 0 2px var(--c-low); }
+  }
+
+  .header-meta {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  /* ─── Hero ─── */
+  .hero {
+    padding: 56px 0 40px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hero-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--accent-blue);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .hero-title {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.2;
+    margin-bottom: 6px;
+    letter-spacing: -0.02em;
+  }
+
+  .hero-subtitle {
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+    margin-bottom: 32px;
+    font-family: var(--font-mono);
+  }
+
+  .hero-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    margin-bottom: 0;
+  }
+
+  .hero-meta-cell {
+    background: var(--bg-card);
+    padding: 14px 16px;
+  }
+
+  .hero-meta-cell .label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+
+  .hero-meta-cell .value {
+    font-size: 0.88rem;
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  /* ─── Section titles ─── */
+  .section {
+    margin-top: 48px;
+  }
+
+  .section-title {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ─── Executive Summary ─── */
+  .exec-grid {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* Donut chart */
+  .donut-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    text-align: center;
+  }
+
+  .donut-container {
+    position: relative;
+    width: 130px;
+    height: 130px;
+    margin: 0 auto 16px;
+  }
+
+  .donut-svg {
+    transform: rotate(-90deg);
+    width: 130px;
+    height: 130px;
+  }
+
+  .donut-track {
+    fill: none;
+    stroke: var(--bg-card-alt);
+    stroke-width: 18;
+  }
+
+  /* Segments: total 9 findings = 100%
+     MEDIUM=2 (22.2%), LOW=5 (55.5%), INFO=2 (22.2%)
+     circumference for r=47: 2*PI*47 ≈ 295.3 */
+  .seg-medium {
+    fill: none;
+    stroke: var(--c-medium);
+    stroke-width: 18;
+    stroke-dasharray: 65.6 229.7;   /* 2/9 * 295.3 */
+    stroke-dashoffset: 0;
+    stroke-linecap: butt;
+  }
+
+  .seg-low {
+    fill: none;
+    stroke: var(--c-low);
+    stroke-width: 18;
+    stroke-dasharray: 164.1 131.2;  /* 5/9 * 295.3 */
+    stroke-dashoffset: -65.6;
+    stroke-linecap: butt;
+  }
+
+  .seg-info {
+    fill: none;
+    stroke: var(--c-info);
+    stroke-width: 18;
+    stroke-dasharray: 65.6 229.7;   /* 2/9 * 295.3 */
+    stroke-dashoffset: -229.7;
+    stroke-linecap: butt;
+  }
+
+  .donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .donut-total {
+    font-size: 1.8rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text-primary);
+  }
+
+  .donut-label {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 2px;
+  }
+
+  .donut-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+  }
+
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+  }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .legend-name { color: var(--text-secondary); flex: 1; }
+  .legend-count { color: var(--text-primary); font-weight: 600; font-family: var(--font-mono); }
+
+  /* Risk panel */
+  .risk-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .risk-verdict {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .risk-badge-large {
+    background: rgba(0, 230, 118, 0.08);
+    border: 2px solid var(--c-low);
+    border-radius: var(--radius-md);
+    padding: 10px 18px;
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--c-low);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    box-shadow: 0 0 20px rgba(0, 230, 118, 0.1);
+  }
+
+  .risk-verdict-text {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 12px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+  }
+
+  .stat-card.critical::before { background: var(--c-critical); }
+  .stat-card.high::before     { background: var(--c-high); }
+  .stat-card.medium::before   { background: var(--c-medium); }
+  .stat-card.low::before      { background: var(--c-low); }
+  .stat-card.info::before     { background: var(--c-info); }
+
+  .stat-number {
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+    font-family: var(--font-mono);
+  }
+
+  .stat-card.critical .stat-number { color: var(--c-critical); }
+  .stat-card.high     .stat-number { color: var(--c-high); }
+  .stat-card.medium   .stat-number { color: var(--c-medium); }
+  .stat-card.low      .stat-number { color: var(--c-low); }
+  .stat-card.info     .stat-number { color: var(--c-info); }
+
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .summary-prose {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    line-height: 1.7;
+  }
+
+  .summary-prose strong { color: var(--text-primary); }
+
+  /* ─── Finding cards ─── */
+  .findings-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .finding-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+  }
+
+  .finding-card:hover { border-color: #3d444d; }
+
+  .finding-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+  }
+
+  .finding-header::-webkit-details-marker { display: none; }
+
+  details[open] .finding-card { border-color: #3d444d; }
+
+  details[open] .chevron { transform: rotate(90deg); }
+
+  .chevron {
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    transition: transform 0.15s ease;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .finding-id {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    background: var(--bg-card-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 2px 7px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .severity-badge {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+    flex-shrink: 0;
+  }
+
+  .badge-critical { background: rgba(255,23,68,0.15);  color: var(--c-critical); border: 1px solid rgba(255,23,68,0.3); }
+  .badge-high     { background: rgba(255,145,0,0.15);  color: var(--c-high);     border: 1px solid rgba(255,145,0,0.3); }
+  .badge-medium   { background: rgba(255,196,0,0.12);  color: var(--c-medium);   border: 1px solid rgba(255,196,0,0.3); }
+  .badge-low      { background: rgba(0,230,118,0.10);  color: var(--c-low);      border: 1px solid rgba(0,230,118,0.25); }
+  .badge-info     { background: rgba(68,138,255,0.12); color: var(--c-info);     border: 1px solid rgba(68,138,255,0.3); }
+
+  .finding-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.3;
+  }
+
+  .owasp-tag {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    background: var(--bg-card-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 2px 7px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .finding-body {
+    padding: 0 20px 20px;
+    border-top: 1px solid var(--border);
+    margin-top: 0;
+  }
+
+  .finding-body-inner {
+    padding-top: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .finding-section { }
+
+  .finding-section-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+
+  .finding-section-text {
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .finding-section-text.full {
+    grid-column: 1 / -1;
+  }
+
+  .file-ref {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--accent-blue);
+    background: rgba(56, 139, 253, 0.08);
+    border: 1px solid rgba(56, 139, 253, 0.2);
+    border-radius: var(--radius-sm);
+    padding: 3px 10px;
+    margin-top: 4px;
+  }
+
+  .remediation-box {
+    background: rgba(0, 230, 118, 0.04);
+    border: 1px solid rgba(0, 230, 118, 0.15);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    grid-column: 1 / -1;
+  }
+
+  .remediation-box .rem-label {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--c-low);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+
+  /* ─── Severity table ─── */
+  .sev-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+
+  .sev-table th {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card-alt);
+  }
+
+  .sev-table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border-glow);
+    color: var(--text-secondary);
+    vertical-align: middle;
+  }
+
+  .sev-table tr:last-child td { border-bottom: none; }
+
+  .sev-table tr:hover td { background: var(--bg-card-alt); }
+
+  .sev-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sev-bar-track {
+    flex: 1;
+    height: 4px;
+    background: var(--bg-card-alt);
+    border-radius: 2px;
+    overflow: hidden;
+    min-width: 80px;
+  }
+
+  .sev-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+  }
+
+  .sev-count {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 700;
+    min-width: 16px;
+  }
+
+  /* ─── Recommendations ─── */
+  .rec-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .rec-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .rec-timing {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border-radius: var(--radius-sm);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .rec-timing.immediate { background: rgba(255,196,0,0.1); color: var(--c-medium); border: 1px solid rgba(255,196,0,0.25); }
+  .rec-timing.short     { background: rgba(0,230,118,0.08); color: var(--c-low);    border: 1px solid rgba(0,230,118,0.2); }
+  .rec-timing.long      { background: rgba(68,138,255,0.1);  color: var(--c-info);   border: 1px solid rgba(68,138,255,0.25); }
+
+  .rec-content {}
+
+  .rec-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+  }
+
+  .rec-items {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .rec-items li {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.5;
+  }
+
+  .rec-items li::before {
+    content: '›';
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* ─── Methodology ─── */
+  .method-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .method-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+  }
+
+  .method-icon {
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    color: var(--accent-blue);
+    margin-bottom: 10px;
+  }
+
+  .method-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+  }
+
+  .method-desc {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  /* ─── Clean bill / scope ─── */
+  .clean-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .clean-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .clean-icon {
+    font-size: 0.9rem;
+    color: var(--c-low);
+    flex-shrink: 0;
+  }
+
+  .clean-label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+  }
+
+  .clean-label strong {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-primary);
+    margin-bottom: 1px;
+  }
+
+  /* ─── Footer ─── */
+  .footer {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+  }
+
+  /* ─── Divider ─── */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0;
+  }
+
+  /* ─── Group headers ─── */
+  .group-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .group-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+
+  .group-count {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    background: var(--bg-card-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1px 8px;
+  }
+
+  /* ─── Responsive ─── */
+  @media (max-width: 700px) {
+    .exec-grid { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: repeat(3, 1fr); }
+    .hero-meta-grid { grid-template-columns: repeat(2, 1fr); }
+    .method-grid { grid-template-columns: 1fr; }
+    .clean-grid { grid-template-columns: repeat(2, 1fr); }
+    .rec-card { grid-template-columns: 1fr; }
+    .finding-body-inner { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ─── Header Bar ─── -->
+<div class="header-bar">
+  <div class="header-inner">
+    <div class="header-brand">
+      <span class="dot"></span>
+      SECURITY AUDIT REPORT
+    </div>
+    <div class="header-meta">CONFIDENTIAL · INTERNAL USE ONLY</div>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- ─── Hero ─── -->
+  <header class="hero">
+    <div class="hero-eyebrow">// SECURITY ASSESSMENT</div>
+    <h1 class="hero-title">FPL Picker — Ensemble Predictor</h1>
+    <p class="hero-subtitle">backend/app/prediction/ensemble.py · Single-file audit</p>
+
+    <div class="hero-meta-grid">
+      <div class="hero-meta-cell">
+        <div class="label">Audit Date</div>
+        <div class="value">2026-03-10</div>
+      </div>
+      <div class="hero-meta-cell">
+        <div class="label">Target</div>
+        <div class="value">ensemble.py</div>
+      </div>
+      <div class="hero-meta-cell">
+        <div class="label">Overall Risk</div>
+        <div class="value" style="color: var(--c-low);">LOW</div>
+      </div>
+      <div class="hero-meta-cell">
+        <div class="label">Total Findings</div>
+        <div class="value">9</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ─── 01 Executive Summary ─── -->
+  <section class="section">
+    <div class="section-title">01 · Executive Summary</div>
+
+    <div class="exec-grid">
+      <!-- Donut -->
+      <div class="donut-wrap">
+        <div class="donut-container">
+          <svg class="donut-svg" viewBox="0 0 130 130">
+            <circle class="donut-track" cx="65" cy="65" r="47"/>
+            <circle class="seg-medium"   cx="65" cy="65" r="47"/>
+            <circle class="seg-low"      cx="65" cy="65" r="47"/>
+            <circle class="seg-info"     cx="65" cy="65" r="47"/>
+          </svg>
+          <div class="donut-center">
+            <span class="donut-total">9</span>
+            <span class="donut-label">findings</span>
+          </div>
+        </div>
+        <div class="donut-legend">
+          <div class="legend-row">
+            <span class="legend-dot" style="background:var(--c-critical)"></span>
+            <span class="legend-name">Critical</span>
+            <span class="legend-count">0</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-dot" style="background:var(--c-high)"></span>
+            <span class="legend-name">High</span>
+            <span class="legend-count">0</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-dot" style="background:var(--c-medium)"></span>
+            <span class="legend-name">Medium</span>
+            <span class="legend-count">2</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-dot" style="background:var(--c-low)"></span>
+            <span class="legend-name">Low</span>
+            <span class="legend-count">5</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-dot" style="background:var(--c-info)"></span>
+            <span class="legend-name">Info</span>
+            <span class="legend-count">2</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Risk panel -->
+      <div class="risk-panel">
+        <div class="risk-verdict">
+          <div class="risk-badge-large">LOW RISK</div>
+          <p class="risk-verdict-text">
+            No critical or high-severity vulnerabilities were identified. The ensemble predictor module
+            poses <strong>no immediate security risk</strong>. Findings are concentrated around absent input
+            validation on weight parameters and overly broad exception handling — both addressable with
+            minor, targeted code changes.
+          </p>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card critical">
+            <div class="stat-number">0</div>
+            <div class="stat-label">Critical</div>
+          </div>
+          <div class="stat-card high">
+            <div class="stat-number">0</div>
+            <div class="stat-label">High</div>
+          </div>
+          <div class="stat-card medium">
+            <div class="stat-number">2</div>
+            <div class="stat-label">Medium</div>
+          </div>
+          <div class="stat-card low">
+            <div class="stat-number">5</div>
+            <div class="stat-label">Low</div>
+          </div>
+          <div class="stat-card info">
+            <div class="stat-number">2</div>
+            <div class="stat-label">Info</div>
+          </div>
+        </div>
+
+        <div class="summary-prose">
+          The audit examined <strong>ensemble.py</strong>, a single-module prediction aggregation layer that composes
+          multiple model outputs via a configurable weight map. The codebase is clean: no secrets, no dynamic
+          execution, no network calls, and no obfuscation were detected. The two medium-severity findings both
+          relate to the same root cause — <strong>unvalidated weight injection</strong> reachable via
+          <code style="font-family:var(--font-mono);font-size:0.8em;color:var(--accent-blue)">set_weights()</code>
+          and the constructor — and are conditional on the API layer's access control posture.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Clean bill ─── -->
+  <section class="section">
+    <div class="section-title">02 · Scope &amp; Negative Findings</div>
+    <div class="clean-grid">
+      <div class="clean-card">
+        <span class="clean-icon">&#10003;</span>
+        <div class="clean-label"><strong>Secrets Scan</strong>CLEAN — no credentials, tokens, or keys</div>
+      </div>
+      <div class="clean-card">
+        <span class="clean-icon">&#10003;</span>
+        <div class="clean-label"><strong>Dynamic Execution</strong>No eval(), exec(), or code injection</div>
+      </div>
+      <div class="clean-card">
+        <span class="clean-icon">&#10003;</span>
+        <div class="clean-label"><strong>Obfuscation</strong>No encoded strings or packed code</div>
+      </div>
+      <div class="clean-card">
+        <span class="clean-icon">&#10003;</span>
+        <div class="clean-label"><strong>Exfiltration</strong>No network calls or data leaks</div>
+      </div>
+      <div class="clean-card">
+        <span class="clean-icon">&#10003;</span>
+        <div class="clean-label"><strong>Backdoors</strong>No shell commands or system calls</div>
+      </div>
+      <div class="clean-card">
+        <span class="clean-icon">&#10003;</span>
+        <div class="clean-label"><strong>Dependencies</strong>stdlib + local imports only</div>
+      </div>
+      <div class="clean-card">
+        <span class="clean-icon">&#10003;</span>
+        <div class="clean-label"><strong>Injection</strong>No SQL, command, or LDAP injection vectors</div>
+      </div>
+      <div class="clean-card">
+        <span class="clean-icon">&#10003;</span>
+        <div class="clean-label"><strong>Deserialization</strong>No pickle, yaml.load, or unsafe deserializers</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── OWASP Findings ─── -->
+  <section class="section">
+    <div class="section-title">03 · OWASP Findings</div>
+
+    <div class="group-header">
+      <span class="group-label">OWASP Top 10 Scan</span>
+      <span class="group-count">4 findings</span>
+    </div>
+
+    <div class="findings-group">
+
+      <!-- FIND-01 -->
+      <div class="finding-card">
+        <details>
+          <summary class="finding-header">
+            <span class="finding-id">FIND-01</span>
+            <span class="severity-badge badge-low">LOW</span>
+            <span class="owasp-tag">A04:2021</span>
+            <span class="finding-title">No Input Validation on Weights or Prediction Parameters</span>
+            <span class="chevron">&#9654;</span>
+          </summary>
+          <div class="finding-body">
+            <div class="finding-body-inner">
+              <div class="finding-section">
+                <div class="finding-section-label">Description</div>
+                <div class="finding-section-text">
+                  <code style="font-family:var(--font-mono);font-size:0.8em;color:var(--accent-blue)">set_weights()</code> and
+                  <code style="font-family:var(--font-mono);font-size:0.8em;color:var(--accent-blue)">__init__</code>
+                  accept an arbitrary dict with no validation for negative, NaN, or Inf values.
+                  <code style="font-family:var(--font-mono);font-size:0.8em;color:var(--accent-blue)">predict()</code>
+                  accepts an unbounded <code style="font-family:var(--font-mono);font-size:0.8em;color:var(--accent-blue)">n_ahead</code>
+                  parameter, which could cause excessive computation.
+                </div>
+              </div>
+              <div class="finding-section">
+                <div class="finding-section-label">Location</div>
+                <div class="finding-section-text">
+                  <div class="file-ref">ensemble.py : lines 44, 68, 87</div>
+                </div>
+              </div>
+              <div class="remediation-box">
+                <div class="rem-label">Remediation</div>
+                Add input validation: verify all weight values are finite and non-negative using
+                <code style="font-family:var(--font-mono);font-size:0.8em">math.isfinite(v) and v &gt;= 0</code> checks.
+                Cap <code style="font-family:var(--font-mono);font-size:0.8em">n_ahead</code> to a configurable maximum
+                (e.g., 38 for a full season). Raise <code style="font-family:var(--font-mono);font-size:0.8em">ValueError</code>
+                with a descriptive message on invalid input.
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- FIND-02 -->
+      <div class="finding-card">
+        <details>
+          <summary class="finding-header">
+            <span class="finding-id">FIND-02</span>
+            <span class="severity-badge badge-low">LOW</span>
+            <span class="owasp-tag">A09:2021</span>
+            <span class="finding-title">Broad Exception Swallowing Masks Errors and Security Signals</span>
+            <span class="chevron">&#9654;</span>
+          </summary>
+          <div class="finding-body">
+            <div class="finding-body-inner">
+              <div class="finding-section">
+                <div class="finding-section-label">Description</div>
+                <div class="finding-section-text">
+                  Bare <code style="font-family:var(--font-mono);font-size:0.8em;color:var(--accent-blue)">except Exception</code>
+                  clauses log at WARNING level without a stack trace. This swallows unexpected failure modes
+                  and prevents security monitoring systems from correlating anomalous prediction failures
+                  with potential abuse.
+                </div>
+              </div>
+              <div class="finding-section">
+                <div class="finding-section-label">Location</div>
+                <div class="finding-section-text">
+                  <div class="file-ref">ensemble.py : lines 147, 157</div>
+                </div>
+              </div>
+              <div class="remediation-box">
+                <div class="rem-label">Remediation</div>
+                Narrow caught exception types to those explicitly expected (e.g., <code style="font-family:var(--font-mono);font-size:0.8em">KeyError</code>,
+                <code style="font-family:var(--font-mono);font-size:0.8em">ValueError</code>). Log with
+                <code style="font-family:var(--font-mono);font-size:0.8em">exc_info=True</code> to capture stack traces.
+                Re-raise or propagate unknown exceptions to allow proper incident detection.
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- FIND-03 -->
+      <div class="finding-card">
+        <details>
+          <summary class="finding-header">
+            <span class="finding-id">FIND-03</span>
+            <span class="severity-badge badge-info">INFO</span>
+            <span class="owasp-tag">A01:2021</span>
+            <span class="finding-title">No Access Control on set_weights Method</span>
+            <span class="chevron">&#9654;</span>
+          </summary>
+          <div class="finding-body">
+            <div class="finding-body-inner">
+              <div class="finding-section">
+                <div class="finding-section-label">Description</div>
+                <div class="finding-section-text">
+                  <code style="font-family:var(--font-mono);font-size:0.8em;color:var(--accent-blue)">set_weights()</code>
+                  mutates global prediction behavior at runtime. There is no guard within the module itself.
+                  If the API layer does not enforce admin-only access to the route that calls this method,
+                  any authenticated user could alter prediction weighting.
+                </div>
+              </div>
+              <div class="finding-section">
+                <div class="finding-section-label">Location</div>
+                <div class="finding-section-text">
+                  <div class="file-ref">ensemble.py : line 68</div>
+                </div>
+              </div>
+              <div class="remediation-box">
+                <div class="rem-label">Remediation</div>
+                Ensure the FastAPI route that calls <code style="font-family:var(--font-mono);font-size:0.8em">set_weights()</code>
+                is protected with an admin-role dependency (e.g., <code style="font-family:var(--font-mono);font-size:0.8em">Depends(require_admin)</code>).
+                Consider adding an optional caller-identity parameter for audit logging purposes.
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- FIND-04 -->
+      <div class="finding-card">
+        <details>
+          <summary class="finding-header">
+            <span class="finding-id">FIND-04</span>
+            <span class="severity-badge badge-info">INFO</span>
+            <span class="owasp-tag">A05:2021</span>
+            <span class="finding-title">Exception Message May Leak Internal Details via Logging</span>
+            <span class="chevron">&#9654;</span>
+          </summary>
+          <div class="finding-body">
+            <div class="finding-body-inner">
+              <div class="finding-section">
+                <div class="finding-section-label">Description</div>
+                <div class="finding-section-text">
+                  Raw exception messages are written to the log. If log streams are exposed via an API,
+                  a monitoring dashboard, or a misconfigured log aggregator, internal class names, file
+                  paths, or data structure details could be visible to unauthorized parties.
+                </div>
+              </div>
+              <div class="finding-section">
+                <div class="finding-section-label">Location</div>
+                <div class="finding-section-text">
+                  <div class="file-ref">ensemble.py : lines 148, 158</div>
+                </div>
+              </div>
+              <div class="remediation-box">
+                <div class="rem-label">Remediation</div>
+                Ensure logs are never returned in API responses. Restrict log access to infrastructure-level
+                principals only. Review log aggregator configuration to confirm external exposure is prevented.
+                No code change is required within <code style="font-family:var(--font-mono);font-size:0.8em">ensemble.py</code> itself.
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ─── Business Logic Findings ─── -->
+  <section class="section">
+    <div class="section-title">04 · Business Logic &amp; Pattern Findings</div>
+
+    <div class="group-header">
+      <span class="group-label">Patterns Scan</span>
+      <span class="group-count">5 findings</span>
+    </div>
+
+    <div class="findings-group">
+
+      <!-- BIZ-01 -->
+      <div class="finding-card">
+        <details>
+          <summary class="finding-header">
+            <span class="finding-id">BIZ-01</span>
+            <span class="severity-badge badge-medium">MEDIUM</span>
+            <span class="finding-title">Weight Injection via Unvalidated Input</span>
+            <span class="chevron">&#9654;</span>
+          </summary>
+          <div class="finding-body">
+            <div class="finding-body-inner">
+              <div class="finding-section">
+                <div class="finding-section-label">Description</div>
+                <div class="finding-section-text">
+                  <code style="font-family:var(--font-mono);font-size:0.8em;color:var(--accent-blue)">set_weights()</code>
+                  accepts an arbitrary dict with <em>no validation whatsoever</em>. If this method is reachable
+                  from an API endpoint, an attacker could inject negative weights, NaN, or Inf values to
+                  deliberately corrupt prediction output — potentially causing all recommendations to favour
+                  a specific player or produce invalid scores.
+                </div>
+              </div>
+              <div class="finding-section">
+                <div class="finding-section-label">Location</div>
+                <div class="finding-section-text">
+                  <div class="file-ref">ensemble.py : lines 68–71</div>
+                </div>
+              </div>
+              <div class="remediation-box">
+                <div class="rem-label">Remediation</div>
+                Validate each weight value on entry: <code style="font-family:var(--font-mono);font-size:0.8em">math.isfinite(v) and v &gt;= 0</code>.
+                Reject the entire update atomically if any value is invalid. Log validation failures with caller context
+                for audit purposes.
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- BIZ-02 -->
+      <div class="finding-card">
+        <details>
+          <summary class="finding-header">
+            <span class="finding-id">BIZ-02</span>
+            <span class="severity-badge badge-medium">MEDIUM</span>
+            <span class="finding-title">Constructor Weight Injection</span>
+            <span class="chevron">&#9654;</span>
+          </summary>
+          <div class="finding-body">
+            <div class="finding-body-inner">
+              <div class="finding-section">
+                <div class="finding-section-label">Description</div>
+                <div class="finding-section-text">
+                  The constructor also accepts a weights dict without validation. NaN or Inf values passed
+                  at construction time would persist silently for the lifetime of the object, making all
+                  subsequent predictions unreliable without any error raised.
+                </div>
+              </div>
+              <div class="finding-section">
+                <div class="finding-section-label">Location</div>
+                <div class="finding-section-text">
+                  <div class="file-ref">ensemble.py : lines 44–47</div>
+                </div>
+              </div>
+              <div class="remediation-box">
+                <div class="rem-label">Remediation</div>
+                Extract weight validation into a private helper (e.g., <code style="font-family:var(--font-mono);font-size:0.8em">_validate_weights()</code>)
+                and call it from both the constructor and <code style="font-family:var(--font-mono);font-size:0.8em">set_weights()</code>.
+                This ensures a single, consistent validation code path.
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- BIZ-03 -->
+      <div class="finding-card">
+        <details>
+          <summary class="finding-header">
+            <span class="finding-id">BIZ-03</span>
+            <span class="severity-badge badge-low">LOW</span>
+            <span class="finding-title">Model Registration Without Validation</span>
+            <span class="chevron">&#9654;</span>
+          </summary>
+          <div class="finding-body">
+            <div class="finding-body-inner">
+              <div class="finding-section">
+                <div class="finding-section-label">Description</div>
+                <div class="finding-section-text">
+                  Models are registered by name string with no allow-list check. A name collision silently
+                  replaces an existing registered model without warning. In a multi-threaded or plugin-loaded
+                  context this could cause unexpected prediction behaviour.
+                </div>
+              </div>
+              <div class="finding-section">
+                <div class="finding-section-label">Location</div>
+                <div class="finding-section-text">
+                  <div class="file-ref">ensemble.py : lines 54–62</div>
+                </div>
+              </div>
+              <div class="remediation-box">
+                <div class="rem-label">Remediation</div>
+                Add an allow-list of valid model names and raise on unrecognised registration attempts.
+                Log a WARNING (or raise) on collision to prevent silent replacement of production models.
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- BIZ-04 -->
+      <div class="finding-card">
+        <details>
+          <summary class="finding-header">
+            <span class="finding-id">BIZ-04</span>
+            <span class="severity-badge badge-low">LOW</span>
+            <span class="finding-title">Incomplete Normalization Guard</span>
+            <span class="chevron">&#9654;</span>
+          </summary>
+          <div class="finding-body">
+            <div class="finding-body-inner">
+              <div class="finding-section">
+                <div class="finding-section-label">Description</div>
+                <div class="finding-section-text">
+                  The normalization guard <code style="font-family:var(--font-mono);font-size:0.8em;color:var(--accent-blue)">if total &gt; 0</code>
+                  does not handle the cases where <code style="font-family:var(--font-mono);font-size:0.8em">total</code>
+                  is NaN, Inf, or where all weights are negative (which would produce a negative total that passes
+                  the guard but yields inverted normalized weights).
+                </div>
+              </div>
+              <div class="finding-section">
+                <div class="finding-section-label">Location</div>
+                <div class="finding-section-text">
+                  <div class="file-ref">ensemble.py : lines 73–77</div>
+                </div>
+              </div>
+              <div class="remediation-box">
+                <div class="rem-label">Remediation</div>
+                Replace with <code style="font-family:var(--font-mono);font-size:0.8em">math.isfinite(total) and total &gt; 0</code>.
+                This finding becomes moot once upstream weight validation (BIZ-01 / BIZ-02) is implemented,
+                but defence-in-depth is recommended.
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- DEBT-01 -->
+      <div class="finding-card">
+        <details>
+          <summary class="finding-header">
+            <span class="finding-id">DEBT-01</span>
+            <span class="severity-badge badge-low">LOW</span>
+            <span class="finding-title">Broad Exception Handling (Technical Debt)</span>
+            <span class="chevron">&#9654;</span>
+          </summary>
+          <div class="finding-body">
+            <div class="finding-body-inner">
+              <div class="finding-section">
+                <div class="finding-section-label">Description</div>
+                <div class="finding-section-text">
+                  Duplicate of FIND-02 surfaced by the patterns scanner. Internal logging only; no direct
+                  external exploitability. Raised as a technical debt marker to ensure the fix is tracked
+                  in the development backlog independently of the OWASP classification.
+                </div>
+              </div>
+              <div class="finding-section">
+                <div class="finding-section-label">Location</div>
+                <div class="finding-section-text">
+                  <div class="file-ref">ensemble.py : lines 147–148</div>
+                </div>
+              </div>
+              <div class="remediation-box">
+                <div class="rem-label">Remediation</div>
+                See FIND-02. Narrow exception types and add <code style="font-family:var(--font-mono);font-size:0.8em">exc_info=True</code>
+                to the logging calls to preserve full stack trace context.
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ─── Severity Statistics ─── -->
+  <section class="section">
+    <div class="section-title">05 · Severity Statistics</div>
+
+    <div class="finding-card" style="border-radius: var(--radius-lg); overflow: hidden;">
+      <table class="sev-table">
+        <thead>
+          <tr>
+            <th>Severity</th>
+            <th>OWASP Category</th>
+            <th>Count</th>
+            <th style="width:200px">Distribution</th>
+            <th>Risk Impact</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="severity-badge badge-critical">Critical</span></td>
+            <td style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">—</td>
+            <td class="sev-count" style="color:var(--c-critical);">0</td>
+            <td>
+              <div class="sev-bar-wrap">
+                <div class="sev-bar-track"><div class="sev-bar-fill" style="width:0%;background:var(--c-critical)"></div></div>
+                <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted)">0%</span>
+              </div>
+            </td>
+            <td style="font-size:0.8rem;color:var(--text-muted)">None</td>
+          </tr>
+          <tr>
+            <td><span class="severity-badge badge-high">High</span></td>
+            <td style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">—</td>
+            <td class="sev-count" style="color:var(--c-high);">0</td>
+            <td>
+              <div class="sev-bar-wrap">
+                <div class="sev-bar-track"><div class="sev-bar-fill" style="width:0%;background:var(--c-high)"></div></div>
+                <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted)">0%</span>
+              </div>
+            </td>
+            <td style="font-size:0.8rem;color:var(--text-muted)">None</td>
+          </tr>
+          <tr>
+            <td><span class="severity-badge badge-medium">Medium</span></td>
+            <td style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Insecure Design</td>
+            <td class="sev-count" style="color:var(--c-medium);">2</td>
+            <td>
+              <div class="sev-bar-wrap">
+                <div class="sev-bar-track"><div class="sev-bar-fill" style="width:22%;background:var(--c-medium)"></div></div>
+                <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted)">22%</span>
+              </div>
+            </td>
+            <td style="font-size:0.8rem;color:var(--text-secondary)">Prediction integrity risk if API exposed</td>
+          </tr>
+          <tr>
+            <td><span class="severity-badge badge-low">Low</span></td>
+            <td style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Multiple</td>
+            <td class="sev-count" style="color:var(--c-low);">5</td>
+            <td>
+              <div class="sev-bar-wrap">
+                <div class="sev-bar-track"><div class="sev-bar-fill" style="width:56%;background:var(--c-low)"></div></div>
+                <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted)">56%</span>
+              </div>
+            </td>
+            <td style="font-size:0.8rem;color:var(--text-secondary)">Logging, edge cases, technical debt</td>
+          </tr>
+          <tr>
+            <td><span class="severity-badge badge-info">Info</span></td>
+            <td style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">A01, A05</td>
+            <td class="sev-count" style="color:var(--c-info);">2</td>
+            <td>
+              <div class="sev-bar-wrap">
+                <div class="sev-bar-track"><div class="sev-bar-fill" style="width:22%;background:var(--c-info)"></div></div>
+                <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted)">22%</span>
+              </div>
+            </td>
+            <td style="font-size:0.8rem;color:var(--text-secondary)">Awareness / architectural notes</td>
+          </tr>
+          <tr style="background:var(--bg-card-alt);">
+            <td style="font-weight:600;color:var(--text-primary)">Total</td>
+            <td style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">—</td>
+            <td class="sev-count" style="color:var(--text-primary);">9</td>
+            <td>
+              <div class="sev-bar-wrap">
+                <div class="sev-bar-track"><div class="sev-bar-fill" style="width:100%;background:linear-gradient(90deg,var(--c-medium) 22%,var(--c-low) 22% 78%,var(--c-info) 78%)"></div></div>
+                <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted)">100%</span>
+              </div>
+            </td>
+            <td style="font-size:0.8rem;color:var(--c-low);font-weight:600">Overall: LOW</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ─── Recommendations ─── -->
+  <section class="section">
+    <div class="section-title">06 · Prioritised Recommendations</div>
+
+    <div class="rec-group">
+
+      <div class="rec-card">
+        <span class="rec-timing immediate">Immediate</span>
+        <div class="rec-content">
+          <div class="rec-title">Add weight validation to set_weights() and __init__</div>
+          <ul class="rec-items">
+            <li>Create a private <code style="font-family:var(--font-mono);font-size:0.8em">_validate_weights(weights: dict)</code> helper that checks all values are finite and non-negative.</li>
+            <li>Call the helper at the top of both <code style="font-family:var(--font-mono);font-size:0.8em">set_weights()</code> and the constructor, raising <code style="font-family:var(--font-mono);font-size:0.8em">ValueError</code> on invalid input.</li>
+            <li>Extend the normalization guard from <code style="font-family:var(--font-mono);font-size:0.8em">total &gt; 0</code> to <code style="font-family:var(--font-mono);font-size:0.8em">math.isfinite(total) and total &gt; 0</code>.</li>
+            <li>Addresses BIZ-01, BIZ-02, BIZ-04, and FIND-01 in a single, focused change.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="rec-card">
+        <span class="rec-timing immediate">Immediate</span>
+        <div class="rec-content">
+          <div class="rec-title">Cap n_ahead parameter</div>
+          <ul class="rec-items">
+            <li>Add a <code style="font-family:var(--font-mono);font-size:0.8em">MAX_N_AHEAD = 38</code> constant and validate at the entry of <code style="font-family:var(--font-mono);font-size:0.8em">predict()</code>.</li>
+            <li>Raise <code style="font-family:var(--font-mono);font-size:0.8em">ValueError</code> if the caller supplies a value beyond this bound.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="rec-card">
+        <span class="rec-timing short">Short-term</span>
+        <div class="rec-content">
+          <div class="rec-title">Improve exception handling and logging</div>
+          <ul class="rec-items">
+            <li>Replace bare <code style="font-family:var(--font-mono);font-size:0.8em">except Exception</code> with specific exception types relevant to model inference failures.</li>
+            <li>Add <code style="font-family:var(--font-mono);font-size:0.8em">exc_info=True</code> to all <code style="font-family:var(--font-mono);font-size:0.8em">logger.warning()</code> calls within the except blocks.</li>
+            <li>Re-raise or propagate truly unexpected exceptions so they appear in error tracking (e.g., Sentry).</li>
+            <li>Addresses FIND-02 and DEBT-01.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="rec-card">
+        <span class="rec-timing short">Short-term</span>
+        <div class="rec-content">
+          <div class="rec-title">Verify API access control on set_weights route</div>
+          <ul class="rec-items">
+            <li>Audit the FastAPI route(s) that expose <code style="font-family:var(--font-mono);font-size:0.8em">set_weights()</code> and confirm a <code style="font-family:var(--font-mono);font-size:0.8em">require_admin</code> dependency is applied.</li>
+            <li>Add an integration test that asserts a 403 response for non-admin callers.</li>
+            <li>Addresses FIND-03.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="rec-card">
+        <span class="rec-timing long">Long-term</span>
+        <div class="rec-content">
+          <div class="rec-title">Harden model registry and add audit logging</div>
+          <ul class="rec-items">
+            <li>Introduce an allow-list of permissible model names and raise <code style="font-family:var(--font-mono);font-size:0.8em">ValueError</code> on unrecognised registration attempts.</li>
+            <li>Log a WARNING on model name collision to prevent silent replacement in production.</li>
+            <li>Consider a read-only registry mode once the model set is finalised.</li>
+            <li>Add structured audit log entries for <code style="font-family:var(--font-mono);font-size:0.8em">set_weights()</code> calls including caller identity and old/new weight diff.</li>
+            <li>Addresses BIZ-03 and FIND-04.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="rec-card">
+        <span class="rec-timing long">Long-term</span>
+        <div class="rec-content">
+          <div class="rec-title">Ensure log access is infrastructure-restricted</div>
+          <ul class="rec-items">
+            <li>Review log aggregator (e.g., CloudWatch, Datadog) ACL policies and confirm logs are not returned in any API response payload.</li>
+            <li>Document the log retention and access policy for the FPL Picker service.</li>
+            <li>Addresses FIND-04.</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ─── Methodology ─── -->
+  <section class="section">
+    <div class="section-title">07 · Methodology</div>
+
+    <div class="method-grid">
+      <div class="method-card">
+        <div class="method-icon">[OWASP]</div>
+        <div class="method-title">OWASP Top 10 Scan</div>
+        <div class="method-desc">
+          Static analysis mapped against the OWASP Top 10 2021 taxonomy. Each finding is classified
+          by category, severity, and exploitability context.
+        </div>
+      </div>
+      <div class="method-card">
+        <div class="method-icon">[PAT]</div>
+        <div class="method-title">Pattern &amp; Logic Analysis</div>
+        <div class="method-desc">
+          Domain-specific pattern matching targeting injection vectors, validation gaps, exception
+          handling anti-patterns, and business logic integrity risks.
+        </div>
+      </div>
+      <div class="method-card">
+        <div class="method-icon">[SEC]</div>
+        <div class="method-title">Secrets &amp; Dependency Scan</div>
+        <div class="method-desc">
+          Entropy-based and regex-based scanning for credentials, tokens, and keys. Dependency
+          graph walk for third-party risk; stdlib-only — N/A here.
+        </div>
+      </div>
+      <div class="method-card">
+        <div class="method-icon">[DYN]</div>
+        <div class="method-title">Dynamic Execution Check</div>
+        <div class="method-desc">
+          Manual and automated inspection for <code style="font-family:var(--font-mono);font-size:0.8em">eval()</code>,
+          <code style="font-family:var(--font-mono);font-size:0.8em">exec()</code>, and code loading patterns
+          that could enable runtime injection.
+        </div>
+      </div>
+      <div class="method-card">
+        <div class="method-icon">[NET]</div>
+        <div class="method-title">Network &amp; Exfiltration Check</div>
+        <div class="method-desc">
+          Inspection for socket usage, HTTP calls, subprocess invocations, and file write operations
+          that could exfiltrate data outside the application boundary.
+        </div>
+      </div>
+      <div class="method-card">
+        <div class="method-icon">[SCOPE]</div>
+        <div class="method-title">Scope</div>
+        <div class="method-desc">
+          Single-file audit of
+          <code style="font-family:var(--font-mono);font-size:0.8em">backend/app/prediction/ensemble.py</code>.
+          API layer and infrastructure configuration were reviewed contextually but are not within the
+          primary scope of this report.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Footer ─── -->
+  <footer class="footer">
+    <span>FPL Picker Security Audit · ensemble.py · 2026-03-10</span>
+    <span>OVERALL RISK: <span style="color:var(--c-low);font-weight:700">LOW</span></span>
+    <span>CONFIDENTIAL</span>
+  </footer>
+
+</div>
+</body>
+</html>

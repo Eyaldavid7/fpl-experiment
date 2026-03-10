@@ -1,0 +1,38 @@
+{
+  "projectName": "fpl-picker",
+  "targetQuality": 85,
+  "maxIterations": 3,
+  "scope": {
+    "firebaseProject": {
+      "createNew": true,
+      "preferredId": "fpl-picker-app",
+      "displayName": "FPL Picker",
+      "location": "us-east1"
+    },
+    "hosting": {
+      "framework": "nextjs-static-export",
+      "publicDir": "frontend/out",
+      "rewrites": true
+    },
+    "firestore": {
+      "collections": {
+        "teams": {
+          "fields": ["name", "playerIds", "players", "formation", "source", "predictedPoints", "totalCost", "captain", "viceCaptain"],
+          "orderBy": "createdAt"
+        }
+      },
+      "openAccess": true
+    },
+    "integration": {
+      "saveOnImport": true,
+      "saveOnOptimize": true,
+      "loadSavedTeams": true,
+      "deleteSavedTeams": true,
+      "renameSavedTeams": true
+    },
+    "backend": {
+      "keepOnRailway": true,
+      "deployToCloudRun": false
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "projectName": "fpl-picker",
+  "targetQuality": 85,
+  "maxIterations": 3,
+  "scope": {
+    "cleanup": {
+      "removePages": ["players", "predictions", "transfers"],
+      "removeNavItems": ["Players", "Predictions", "Transfers"],
+      "removeBackendRouters": ["predict", "transfers", "chips"],
+      "simplifyDashboard": true
+    },
+    "nextOpponent": {
+      "squadTableColumn": true,
+      "fixturesOverviewSection": true,
+      "numGameweeks": 5,
+      "fdrColorCoding": true
+    },
+    "suggestions": {
+      "substitutes": true,
+      "transfers": true,
+      "integrateWithImport": true,
+      "integrateWithOptimizer": true
+    }
+  }
+}

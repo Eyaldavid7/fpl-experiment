@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Security Audit Report - FPL Experiment</title>
+<style>
+  /* ── Reset & Base ─────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 15px; scroll-behavior: smooth; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif; color: #1e1e2f; background: #f4f5f7; line-height: 1.6; }
+  a { color: #2563eb; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; }
+  code { background: #e8eaed; padding: 2px 6px; border-radius: 4px; font-size: 0.88em; }
+
+  /* ── Severity Palette ─────────────────────────────────── */
+  .sev-critical { --sev: #FF1744; }
+  .sev-high     { --sev: #FF9100; }
+  .sev-medium   { --sev: #FFC400; }
+  .sev-low      { --sev: #00E676; }
+  .sev-info     { --sev: #448AFF; }
+
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 4px;
+    font-size: 0.75rem; font-weight: 700; letter-spacing: .04em;
+    color: #fff; text-transform: uppercase;
+  }
+  .badge.critical { background: #FF1744; }
+  .badge.high     { background: #FF9100; }
+  .badge.medium   { background: #FFC400; color: #3e2c00; }
+  .badge.low      { background: #00E676; color: #003d1a; }
+  .badge.info     { background: #448AFF; }
+
+  /* ── Header ───────────────────────────────────────────── */
+  .header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #fff; padding: 48px 0 40px;
+  }
+  .header-inner {
+    max-width: 1100px; margin: 0 auto; padding: 0 32px;
+    display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 24px;
+  }
+  .header h1 { font-size: 2rem; font-weight: 800; letter-spacing: -.02em; }
+  .header .subtitle { font-size: 1rem; color: #94a3b8; margin-top: 4px; }
+  .header-meta { text-align: right; font-size: 0.9rem; color: #94a3b8; }
+  .header-meta strong { color: #fff; }
+  .risk-pill {
+    display: inline-block; margin-top: 8px;
+    padding: 6px 18px; border-radius: 6px;
+    font-weight: 700; font-size: 1.05rem;
+    background: #FF1744; color: #fff;
+  }
+
+  /* ── Layout ───────────────────────────────────────────── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 32px; }
+  section { margin: 40px 0; }
+  section > h2 {
+    font-size: 1.35rem; font-weight: 700; margin-bottom: 20px;
+    padding-bottom: 8px; border-bottom: 2px solid #e2e5e9;
+  }
+
+  /* ── Cards ────────────────────────────────────────────── */
+  .card {
+    background: #fff; border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    padding: 24px 28px; margin-bottom: 20px;
+  }
+
+  /* ── Executive Summary ────────────────────────────────── */
+  .exec-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px; margin-bottom: 28px;
+  }
+  .stat-card {
+    text-align: center; border-radius: 8px; padding: 20px 12px;
+    color: #fff; font-weight: 700;
+  }
+  .stat-card .num { font-size: 2.4rem; line-height: 1; }
+  .stat-card .label { font-size: .82rem; margin-top: 6px; opacity: .9; text-transform: uppercase; letter-spacing: .04em; }
+
+  /* ── Bar Chart ────────────────────────────────────────── */
+  .bar-chart { margin: 20px 0 8px; }
+  .bar-row {
+    display: flex; align-items: center; margin-bottom: 10px;
+  }
+  .bar-label {
+    width: 80px; font-size: .82rem; font-weight: 600; text-transform: uppercase;
+  }
+  .bar-track {
+    flex: 1; height: 26px; background: #eef0f3; border-radius: 5px; overflow: hidden; position: relative;
+  }
+  .bar-fill {
+    height: 100%; border-radius: 5px; display: flex; align-items: center;
+    padding-left: 10px; font-size: .78rem; font-weight: 700; color: #fff;
+    transition: width .6s ease;
+  }
+  .bar-count { margin-left: 10px; font-size: .82rem; font-weight: 600; color: #555; }
+
+  /* ── Score Gauge ──────────────────────────────────────── */
+  .gauge-row {
+    display: flex; align-items: center; gap: 16px; margin-bottom: 12px;
+  }
+  .gauge-label { width: 170px; font-weight: 600; font-size: .9rem; }
+  .gauge-track {
+    flex: 1; height: 14px; background: #eef0f3; border-radius: 7px; overflow: hidden;
+  }
+  .gauge-fill { height: 100%; border-radius: 7px; }
+  .gauge-val { width: 48px; text-align: right; font-weight: 700; font-size: .9rem; }
+
+  /* ── Domain Sections ──────────────────────────────────── */
+  .domain-header {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px; margin-bottom: 4px;
+  }
+  .domain-header h3 { font-size: 1.1rem; font-weight: 700; }
+
+  .finding {
+    border-left: 4px solid var(--sev);
+    padding: 16px 20px; margin-bottom: 16px;
+    background: #fafbfc; border-radius: 0 8px 8px 0;
+  }
+  .finding-title { font-weight: 700; font-size: .97rem; margin-bottom: 4px; }
+  .finding-meta { font-size: .82rem; color: #64748b; margin-bottom: 8px; }
+  .finding-meta code { font-size: .8rem; }
+  .finding-body { font-size: .9rem; color: #334155; }
+  .finding-body p { margin-bottom: 6px; }
+  .finding-body .remediation {
+    background: #eef7ee; border-radius: 5px; padding: 8px 12px;
+    margin-top: 8px; font-size: .87rem;
+  }
+  .finding-body .remediation strong { color: #15803d; }
+
+  /* ── Remediation Plan ─────────────────────────────────── */
+  .plan-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .plan-table th {
+    background: #1e293b; color: #fff; text-align: left;
+    padding: 10px 14px; font-weight: 600; font-size: .82rem;
+    text-transform: uppercase; letter-spacing: .03em;
+  }
+  .plan-table td { padding: 10px 14px; border-bottom: 1px solid #e8eaed; vertical-align: top; }
+  .plan-table tr:nth-child(even) td { background: #f8f9fa; }
+
+  /* ── Table of Contents ────────────────────────────────── */
+  .toc { columns: 2; column-gap: 32px; }
+  .toc li { margin-bottom: 6px; font-size: .92rem; break-inside: avoid; }
+  .toc li::marker { color: #94a3b8; }
+
+  /* ── Footer ───────────────────────────────────────────── */
+  .footer {
+    margin-top: 48px; padding: 24px 0; border-top: 1px solid #e2e5e9;
+    text-align: center; font-size: .8rem; color: #94a3b8;
+  }
+
+  /* ── Print ────────────────────────────────────────────── */
+  @media print {
+    body { background: #fff; font-size: 12px; }
+    .header { padding: 24px 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .card { box-shadow: none; border: 1px solid #ddd; page-break-inside: avoid; }
+    .finding { page-break-inside: avoid; }
+    section { page-break-before: auto; }
+    .stat-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .bar-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+
+  /* ── Responsive ───────────────────────────────────────── */
+  @media (max-width: 700px) {
+    .header-inner { flex-direction: column; align-items: flex-start; }
+    .header-meta { text-align: left; }
+    .toc { columns: 1; }
+    .exec-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════
+     HEADER
+     ════════════════════════════════════════════════════════ -->
+<div class="header">
+  <div class="header-inner">
+    <div>
+      <h1>Security Audit Report</h1>
+      <div class="subtitle">FPL Experiment &mdash; Fantasy Premier League Optimization Platform</div>
+    </div>
+    <div class="header-meta">
+      <div><strong>Audit Date:</strong> 10 March 2026</div>
+      <div><strong>Scan Domains:</strong> 6</div>
+      <div><strong>Total Findings:</strong> 48</div>
+      <div class="risk-pill">OVERALL RISK: CRITICAL</div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- ════════════════════════════════════════════════════════
+     TABLE OF CONTENTS
+     ════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Table of Contents</h2>
+  <ol class="toc">
+    <li><a href="#exec-summary">Executive Summary</a></li>
+    <li><a href="#severity-dist">Severity Distribution</a></li>
+    <li><a href="#infra-scores">Infrastructure Scores</a></li>
+    <li><a href="#domain-owasp">OWASP Top 10 Findings</a></li>
+    <li><a href="#domain-patterns">Code Pattern Analysis</a></li>
+    <li><a href="#domain-secrets">Secrets &amp; Credential Scan</a></li>
+    <li><a href="#domain-deps">Dependency Audit</a></li>
+    <li><a href="#domain-cloud">Cloud Infrastructure</a></li>
+    <li><a href="#domain-frontend">Frontend Security</a></li>
+    <li><a href="#nation-state">Nation-State Trojan Detection</a></li>
+    <li><a href="#remediation-plan">Prioritised Remediation Plan</a></li>
+    <li><a href="#tech-context">Technology Stack Context</a></li>
+    <li><a href="#methodology">Methodology &amp; Scope</a></li>
+  </ol>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     EXECUTIVE SUMMARY
+     ════════════════════════════════════════════════════════ -->
+<section id="exec-summary">
+  <h2>1. Executive Summary</h2>
+  <div class="card">
+    <p>This report presents the findings of a comprehensive, automated security audit of the <strong>FPL Experiment</strong> platform. The application is a Fantasy Premier League squad optimisation tool built with a <strong>Python FastAPI</strong> backend, <strong>Next.js</strong> static frontend, <strong>Google Firestore</strong> database, and deployed via <strong>Firebase Hosting</strong> with a <strong>Cloud Run</strong> backend container. It also integrates the <strong>Google Gemini Vision API</strong> for screenshot-based squad import.</p>
+    <p style="margin-top:12px;">Six specialised scans were executed covering OWASP Top 10 vulnerabilities, code patterns, secrets exposure, dependency health, cloud infrastructure, and frontend security. The audit identified <strong>48 distinct findings</strong> across all severity levels.</p>
+    <p style="margin-top:12px;">The most critical systemic issue is the <strong>complete absence of authentication</strong> on all backend API endpoints and Firestore security rules. This single gap renders all other controls ineffective and should be remediated immediately.</p>
+  </div>
+
+  <div class="exec-grid">
+    <div class="stat-card" style="background:#FF1744;">
+      <div class="num">4</div><div class="label">Critical</div>
+    </div>
+    <div class="stat-card" style="background:#FF9100;">
+      <div class="num">14</div><div class="label">High</div>
+    </div>
+    <div class="stat-card" style="background:#FFC400; color:#3e2c00;">
+      <div class="num">18</div><div class="label">Medium</div>
+    </div>
+    <div class="stat-card" style="background:#00E676; color:#003d1a;">
+      <div class="num">11</div><div class="label">Low</div>
+    </div>
+    <div class="stat-card" style="background:#448AFF;">
+      <div class="num">1</div><div class="label">Info</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     SEVERITY DISTRIBUTION
+     ════════════════════════════════════════════════════════ -->
+<section id="severity-dist">
+  <h2>2. Severity Distribution</h2>
+  <div class="card">
+    <div class="bar-chart">
+      <div class="bar-row">
+        <span class="bar-label" style="color:#FF1744;">Critical</span>
+        <div class="bar-track"><div class="bar-fill" style="width:8.3%;background:#FF1744;">4</div></div>
+        <span class="bar-count">4</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label" style="color:#FF9100;">High</span>
+        <div class="bar-track"><div class="bar-fill" style="width:29.2%;background:#FF9100;">14</div></div>
+        <span class="bar-count">14</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label" style="color:#b8960e;">Medium</span>
+        <div class="bar-track"><div class="bar-fill" style="width:37.5%;background:#FFC400;">18</div></div>
+        <span class="bar-count">18</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label" style="color:#0a9e42;">Low</span>
+        <div class="bar-track"><div class="bar-fill" style="width:22.9%;background:#00E676;">11</div></div>
+        <span class="bar-count">11</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label" style="color:#448AFF;">Info</span>
+        <div class="bar-track"><div class="bar-fill" style="width:2.1%;background:#448AFF;">1</div></div>
+        <span class="bar-count">1</span>
+      </div>
+    </div>
+    <p style="margin-top:16px;font-size:.88rem;color:#64748b;">Critical and High findings together represent <strong>37.5%</strong> of all findings. The concentration of authentication and access control issues indicates a systemic security gap rather than isolated defects.</p>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     INFRASTRUCTURE SCORES
+     ════════════════════════════════════════════════════════ -->
+<section id="infra-scores">
+  <h2>3. Infrastructure Security Scores</h2>
+  <div class="card">
+    <p style="margin-bottom:18px;font-size:.9rem;color:#64748b;">Scores are on a 0&ndash;100 scale derived from the Cloud Infrastructure and Frontend Security scans.</p>
+    <div class="gauge-row">
+      <span class="gauge-label">Overall (Cloud)</span>
+      <div class="gauge-track"><div class="gauge-fill" style="width:38%;background:#FF1744;"></div></div>
+      <span class="gauge-val" style="color:#FF1744;">38</span>
+    </div>
+    <div class="gauge-row">
+      <span class="gauge-label">Overall (Frontend)</span>
+      <div class="gauge-track"><div class="gauge-fill" style="width:72%;background:#FFC400;"></div></div>
+      <span class="gauge-val" style="color:#b8960e;">72</span>
+    </div>
+    <div class="gauge-row">
+      <span class="gauge-label">Authentication</span>
+      <div class="gauge-track"><div class="gauge-fill" style="width:20%;background:#FF1744;"></div></div>
+      <span class="gauge-val" style="color:#FF1744;">20</span>
+    </div>
+    <div class="gauge-row">
+      <span class="gauge-label">Firestore Rules</span>
+      <div class="gauge-track"><div class="gauge-fill" style="width:55%;background:#FF9100;"></div></div>
+      <span class="gauge-val" style="color:#FF9100;">55</span>
+    </div>
+    <div class="gauge-row">
+      <span class="gauge-label">Network Security</span>
+      <div class="gauge-track"><div class="gauge-fill" style="width:40%;background:#FF9100;"></div></div>
+      <span class="gauge-val" style="color:#FF9100;">40</span>
+    </div>
+    <div class="gauge-row">
+      <span class="gauge-label">Deployment</span>
+      <div class="gauge-track"><div class="gauge-fill" style="width:35%;background:#FF1744;"></div></div>
+      <span class="gauge-val" style="color:#FF1744;">35</span>
+    </div>
+    <div class="gauge-row">
+      <span class="gauge-label">XSS Protection</span>
+      <div class="gauge-track"><div class="gauge-fill" style="width:95%;background:#00E676;"></div></div>
+      <span class="gauge-val" style="color:#0a9e42;">95</span>
+    </div>
+    <div class="gauge-row">
+      <span class="gauge-label">Clickjacking</span>
+      <div class="gauge-track"><div class="gauge-fill" style="width:100%;background:#00E676;"></div></div>
+      <span class="gauge-val" style="color:#0a9e42;">100</span>
+    </div>
+    <div class="gauge-row">
+      <span class="gauge-label">CSP Grade</span>
+      <div class="gauge-track"><div class="gauge-fill" style="width:65%;background:#FFC400;"></div></div>
+      <span class="gauge-val" style="color:#b8960e;">B&minus;</span>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     DOMAIN 1: OWASP TOP 10
+     ════════════════════════════════════════════════════════ -->
+<section id="domain-owasp">
+  <h2>4. OWASP Top 10 Findings</h2>
+  <div class="card">
+    <div class="domain-header">
+      <h3>18 findings &mdash; 1 Critical, 8 High, 9 Medium</h3>
+    </div>
+    <p style="font-size:.9rem;color:#64748b;margin-bottom:16px;">Analysis against the OWASP Top 10 (2021) categories. Access control failures dominate.</p>
+
+    <!-- F1 -->
+    <div class="finding sev-critical">
+      <div class="finding-title"><span class="badge critical">CRITICAL</span> &nbsp;All API endpoints lack authentication</div>
+      <div class="finding-meta"><code>backend/app/api/router.py</code> &bull; A01:2021 &ndash; Broken Access Control</div>
+      <div class="finding-body">
+        <p>Any unauthenticated user can invoke all 35+ API endpoints including data refresh, squad optimisation, and screenshot import (which consumes paid Gemini API credits). Zero <code>FastAPI Depends()</code> guards, no HTTPBearer, no JWT, no Firebase Auth verification.</p>
+        <div class="remediation"><strong>Remediation:</strong> Implement a FastAPI dependency that verifies Firebase ID tokens via the firebase-admin SDK. Apply globally via APIRouter dependencies.</div>
+      </div>
+    </div>
+
+    <!-- F2 -->
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;Admin refresh endpoint protection conditional on env var</div>
+      <div class="finding-meta"><code>backend/app/api/endpoints/data.py</code> line 247 &bull; A01:2021</div>
+      <div class="finding-body">
+        <p>If <code>FPL_ADMIN_API_KEY</code> is not set (defaults to empty string), the auth check is skipped entirely. <code>POST /api/data/refresh</code> becomes completely unprotected.</p>
+        <div class="remediation"><strong>Remediation:</strong> Deny access by default when admin_api_key is not configured. Return 403 if the key is empty.</div>
+      </div>
+    </div>
+
+    <!-- F3 -->
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;Firestore rules allow unauthenticated read on /teams</div>
+      <div class="finding-meta"><code>firestore.rules</code> line 5 &bull; A01:2021</div>
+      <div class="finding-body">
+        <p>Anyone with the Firebase project ID can read ALL saved teams. No per-user scoping is enforced.</p>
+        <div class="remediation"><strong>Remediation:</strong> Add <code>request.auth != null</code> and userId ownership checks to Firestore security rules.</div>
+      </div>
+    </div>
+
+    <!-- F4 -->
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;Firestore write rules allow unauthenticated create/update</div>
+      <div class="finding-meta"><code>firestore.rules</code> line 6 &bull; A01:2021</div>
+      <div class="finding-body">
+        <p>No <code>request.auth</code> check on create/update operations. Unlimited document creation and data tampering are possible.</p>
+        <div class="remediation"><strong>Remediation:</strong> Add <code>request.auth != null</code> to create and update rules with document ownership checks.</div>
+      </div>
+    </div>
+
+    <!-- F5 -->
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;Screenshot upload sends to paid Gemini API without auth</div>
+      <div class="finding-meta"><code>backend/app/api/endpoints/squad_import.py</code> line 132 &bull; A01:2021</div>
+      <div class="finding-body">
+        <p>Unauthenticated endpoint forwards images to Gemini Vision API costing money. Attackers can automate thousands of requests, causing financial damage.</p>
+        <div class="remediation"><strong>Remediation:</strong> Add authentication dependency. Implement per-user rate limiting.</div>
+      </div>
+    </div>
+
+    <!-- F6 -->
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;Unsafe getattr() with user-controlled sort_by parameter</div>
+      <div class="finding-meta"><code>backend/app/api/endpoints/data.py</code> line 115 &bull; A03:2021 &ndash; Injection</div>
+      <div class="finding-body">
+        <p><code>sort_by</code> query parameter is passed directly to <code>getattr()</code> with no allowlist. Attackers can access <code>__class__</code>, <code>__dict__</code>, and model internals.</p>
+        <div class="remediation"><strong>Remediation:</strong> Add an allowlist of valid sort fields. Use an Enum in the Query parameter definition.</div>
+      </div>
+    </div>
+
+    <!-- F7 -->
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;No authorisation model &mdash; all users have equal access</div>
+      <div class="finding-meta"><code>backend/app/api/router.py</code> &bull; A04:2021 &ndash; Insecure Design</div>
+      <div class="finding-body">
+        <p>No RBAC, no user isolation. Admin actions use the same access level as reads. Anyone can trigger expensive computations.</p>
+        <div class="remediation"><strong>Remediation:</strong> Implement RBAC with user/admin roles. Add resource-level authorisation for user data.</div>
+      </div>
+    </div>
+
+    <!-- F8 -->
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;Overly permissive CORS with credentials</div>
+      <div class="finding-meta"><code>backend/app/main.py</code> line 73 &bull; A05:2021 &ndash; Security Misconfiguration</div>
+      <div class="finding-body">
+        <p><code>allow_methods=['*']</code> and <code>allow_headers=['*']</code> with <code>allow_credentials=True</code> enables HTTP verb tampering and custom header injection from any origin.</p>
+        <div class="remediation"><strong>Remediation:</strong> Restrict to <code>['GET','POST','OPTIONS']</code> and specific required headers.</div>
+      </div>
+    </div>
+
+    <!-- F9 -->
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;No rate limiting on compute-intensive endpoints</div>
+      <div class="finding-meta"><code>backend/app/rate_limit.py</code> &bull; A10:2021 &ndash; SSRF/DoS</div>
+      <div class="finding-body">
+        <p>Only <code>/refresh</code> has rate limiting. Backtest, batch predict, and optimize endpoints have none. Attackers can exhaust CPU and memory resources.</p>
+        <div class="remediation"><strong>Remediation:</strong> Apply <code>@limiter.limit()</code> to all endpoints with strict limits for expensive operations.</div>
+      </div>
+    </div>
+
+    <!-- F10 -->
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Firebase API keys and cross-project config hardcoded</div>
+      <div class="finding-meta"><code>frontend/src/lib/firebase.ts</code> line 6 &bull; A02:2021 &ndash; Cryptographic Failures</div>
+      <div class="finding-body">
+        <p>Two Firebase project configs exposed in client-side code. Combined with permissive Firestore rules, this enables direct database manipulation.</p>
+        <div class="remediation"><strong>Remediation:</strong> Restrict API keys in GCP Console with HTTP referrer restrictions. Enable Firebase App Check.</div>
+      </div>
+    </div>
+
+    <!-- F11 -->
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Gemini and admin API keys default to empty strings</div>
+      <div class="finding-meta"><code>backend/app/config.py</code> line 33 &bull; A02:2021</div>
+      <div class="finding-body">
+        <p>Empty defaults mean the app runs without secrets configured, silently disabling security checks.</p>
+        <div class="remediation"><strong>Remediation:</strong> Use GCP Secret Manager. Mark secrets required for production with Pydantic field validators.</div>
+      </div>
+    </div>
+
+    <!-- F12 -->
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Unrestricted file upload with spoofable content-type validation</div>
+      <div class="finding-meta"><code>backend/app/api/endpoints/squad_import.py</code> line 133 &bull; A03:2021</div>
+      <div class="finding-body">
+        <p>Content-type validation relies on client-supplied header. Any file can be uploaded by spoofing the Content-Type.</p>
+        <div class="remediation"><strong>Remediation:</strong> Validate using magic bytes (python-magic). Add file size limits and per-endpoint rate limiting.</div>
+      </div>
+    </div>
+
+    <!-- F13 -->
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Swagger docs exposed unless ENV exactly 'production'</div>
+      <div class="finding-meta"><code>backend/app/main.py</code> line 55 &bull; A05:2021</div>
+      <div class="finding-body">
+        <p>Any ENV value other than <code>'production'</code> exposes the full OpenAPI schema revealing all endpoints and models.</p>
+        <div class="remediation"><strong>Remediation:</strong> Invert logic: only enable docs when ENV is explicitly <code>'development'</code>.</div>
+      </div>
+    </div>
+
+    <!-- F14 -->
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;CSP allows unsafe-inline for scripts and styles</div>
+      <div class="finding-meta"><code>firebase.json</code> line 15 &bull; A05:2021</div>
+      <div class="finding-body">
+        <p><code>unsafe-inline</code> neutralises CSP XSS protection. If stored XSS is possible via team names in Firestore, inline scripts execute.</p>
+        <div class="remediation"><strong>Remediation:</strong> Replace with nonce-based CSP. Tighten <code>connect-src</code> wildcards.</div>
+      </div>
+    </div>
+
+    <!-- F15 -->
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Admin API key timing attack via string equality comparison</div>
+      <div class="finding-meta"><code>backend/app/api/endpoints/data.py</code> line 249 &bull; A07:2021 &ndash; Auth Failures</div>
+      <div class="finding-body">
+        <p>Python <code>!=</code> operator short-circuits on first difference. A timing side-channel can reconstruct the key byte-by-byte.</p>
+        <div class="remediation"><strong>Remediation:</strong> Use <code>hmac.compare_digest()</code> for constant-time comparison.</div>
+      </div>
+    </div>
+
+    <!-- F16 -->
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Exception details leaked to clients in 20+ error responses</div>
+      <div class="finding-meta"><code>backend/app/api/endpoints/optimize.py</code> line 138 &bull; A09:2021</div>
+      <div class="finding-body">
+        <p>Raw Python exception messages in HTTPException detail strings reveal file paths, library versions, and internal state.</p>
+        <div class="remediation"><strong>Remediation:</strong> Return generic errors to clients. Log full exceptions server-side only.</div>
+      </div>
+    </div>
+
+    <!-- F17 -->
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Health detailed endpoint exposes system info unauthenticated</div>
+      <div class="finding-meta"><code>backend/app/api/endpoints/health.py</code> line 66 &bull; A09:2021</div>
+      <div class="finding-body">
+        <p><code>/api/health/detailed</code> reveals Python version, PuLP version, cache paths, and internal errors to any caller.</p>
+        <div class="remediation"><strong>Remediation:</strong> Restrict <code>/health/detailed</code> to authenticated admin users.</div>
+      </div>
+    </div>
+
+    <!-- F18 -->
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Rate limiter keying breaks behind Cloud Run proxy</div>
+      <div class="finding-meta"><code>backend/app/rate_limit.py</code> line 10 &bull; A10:2021</div>
+      <div class="finding-body">
+        <p><code>get_remote_address</code> returns proxy IP behind Cloud Run. All requests share one bucket, making rate limiting trivially bypassable.</p>
+        <div class="remediation"><strong>Remediation:</strong> Use a composite key with user identifier. Validate <code>X-Forwarded-For</code> from trusted proxies only.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     DOMAIN 2: PATTERNS / CODE SCAN
+     ════════════════════════════════════════════════════════ -->
+<section id="domain-patterns">
+  <h2>5. Code Pattern Analysis</h2>
+  <div class="card">
+    <div class="domain-header">
+      <h3>12 findings &mdash; 0 Critical, 1 High, 5 Medium, 4 Low</h3>
+    </div>
+    <p style="font-size:.9rem;color:#64748b;margin-bottom:8px;"><strong>Verdict:</strong> No malware or intentional backdoors detected. Codebase is clean of eval/exec, obfuscation, prototype pollution, and data exfiltration to unknown hosts. Findings are security hygiene issues.</p>
+
+    <h4 style="margin:18px 0 10px;font-size:.95rem;">Dynamic Execution</h4>
+
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Shell command execution via execSync</div>
+      <div class="finding-meta"><code>export_csv.js</code> line 6</div>
+      <div class="finding-body">
+        <p><code>execSync</code> runs <code>npx -y ccusage@latest</code> without confirmation. Supply chain risk if npm registry is compromised. Standalone utility, not production code.</p>
+        <div class="remediation"><strong>Remediation:</strong> Pin the ccusage version. Run in a sandboxed environment.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-low">
+      <div class="finding-title"><span class="badge low">LOW</span> &nbsp;Dynamic attribute access with user-controlled input</div>
+      <div class="finding-meta"><code>backend/app/api/endpoints/data.py</code> line 115</div>
+      <div class="finding-body">
+        <p><code>sort_by</code> from user query parameter used in <code>getattr()</code>. Should validate against an allowlist of field names.</p>
+        <div class="remediation"><strong>Remediation:</strong> Add an allowlist. (See OWASP A03 finding for full details.)</div>
+      </div>
+    </div>
+
+    <h4 style="margin:18px 0 10px;font-size:.95rem;">Exfiltration Risk</h4>
+
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Cross-project Firebase key (finance-categorizer-fbbb1)</div>
+      <div class="finding-meta"><code>frontend/src/lib/firebase.ts</code> line 17</div>
+      <div class="finding-body">
+        <p>FPL data is stored in a separate <code>finance-categorizer</code> Firebase project. Architectural coupling increases attack surface and complicates security rule management.</p>
+        <div class="remediation"><strong>Remediation:</strong> Consolidate to a single Firebase project or ensure strict, audited rules on both projects.</div>
+      </div>
+    </div>
+
+    <h4 style="margin:18px 0 10px;font-size:.95rem;">Backdoor-like Patterns</h4>
+
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;Admin API key defaults to empty string (auth bypass)</div>
+      <div class="finding-meta"><code>backend/app/config.py</code> line 36</div>
+      <div class="finding-body">
+        <p>When <code>admin_api_key</code> is empty, <code>/api/data/refresh</code> is completely unauthenticated. Cache invalidation DoS becomes possible.</p>
+        <div class="remediation"><strong>Remediation:</strong> Fail closed: deny access when admin key is not configured.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-low">
+      <div class="finding-title"><span class="badge low">LOW</span> &nbsp;Swagger docs exposed unless ENV=production</div>
+      <div class="finding-meta"><code>backend/app/main.py</code> line 55</div>
+      <div class="finding-body">
+        <p>Full API schema publicly browsable in non-production environments.</p>
+        <div class="remediation"><strong>Remediation:</strong> Invert logic: only enable docs when ENV is explicitly <code>'development'</code>.</div>
+      </div>
+    </div>
+
+    <h4 style="margin:18px 0 10px;font-size:.95rem;">Supply Chain</h4>
+
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Runtime auto-installation of npm package</div>
+      <div class="finding-meta"><code>export_csv.js</code> line 6</div>
+      <div class="finding-body">
+        <p><code>npx -y ccusage@latest</code> always fetches the newest version without pinning. A compromised package update would execute automatically.</p>
+        <div class="remediation"><strong>Remediation:</strong> Pin to an exact version: <code>npx ccusage@1.2.3</code>.</div>
+      </div>
+    </div>
+
+    <h4 style="margin:18px 0 10px;font-size:.95rem;">PII Leakage</h4>
+
+    <div class="finding sev-low">
+      <div class="finding-title"><span class="badge low">LOW</span> &nbsp;Backend URL and error details in browser console</div>
+      <div class="finding-meta"><code>frontend/src/lib/api-client.ts</code> lines 103&ndash;118</div>
+      <div class="finding-body">
+        <p>Full error responses including backend URLs are logged to the browser console, helping attackers map the API surface.</p>
+        <div class="remediation"><strong>Remediation:</strong> Suppress verbose error logging in production builds.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-low">
+      <div class="finding-title"><span class="badge low">LOW</span> &nbsp;Raw Gemini response logged at WARNING level</div>
+      <div class="finding-meta"><code>backend/app/api/endpoints/squad_import.py</code> line 75</div>
+      <div class="finding-body">
+        <p>Gemini API responses (which may include user image data insights) are logged at WARNING level.</p>
+        <div class="remediation"><strong>Remediation:</strong> Log at DEBUG level only. Redact any user-specific data.</div>
+      </div>
+    </div>
+
+    <h4 style="margin:18px 0 10px;font-size:.95rem;">Security Debt</h4>
+
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Unrestricted public read access to Firestore</div>
+      <div class="finding-meta"><code>firestore.rules</code> line 5</div>
+      <div class="finding-body">
+        <p>Public read access to the /teams collection is a security debt that bypasses any backend access controls.</p>
+      </div>
+    </div>
+
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Unauthenticated write access to Firestore</div>
+      <div class="finding-meta"><code>firestore.rules</code> line 6</div>
+      <div class="finding-body">
+        <p>Write access without authentication enables spam, data corruption, and storage exhaustion attacks.</p>
+      </div>
+    </div>
+
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;CSP allows unsafe-inline for scripts</div>
+      <div class="finding-meta"><code>firebase.json</code> line 15</div>
+      <div class="finding-body">
+        <p>Weakens Content Security Policy, reducing XSS protection.</p>
+      </div>
+    </div>
+
+    <div class="finding sev-low">
+      <div class="finding-title"><span class="badge low">LOW</span> &nbsp;CORS allow_methods=* and allow_headers=*</div>
+      <div class="finding-meta"><code>backend/app/main.py</code> line 77</div>
+      <div class="finding-body">
+        <p>Wildcard CORS configuration in a patterns context is a security debt item.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     DOMAIN 3: SECRETS
+     ════════════════════════════════════════════════════════ -->
+<section id="domain-secrets">
+  <h2>6. Secrets &amp; Credential Scan</h2>
+  <div class="card">
+    <div class="domain-header">
+      <h3>4 exposed secrets &mdash; 1 High, 1 Medium, 2 Low</h3>
+    </div>
+
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;Google Gemini API Key on disk</div>
+      <div class="finding-meta"><code>backend/.env</code> &bull; Exposure: server-side only &bull; Git: properly .gitignored</div>
+      <div class="finding-body">
+        <p>The Gemini API key exists in <code>backend/.env</code> on disk. While not in git, it will be copied into Docker images without a <code>.dockerignore</code> file.</p>
+        <div class="remediation"><strong>Remediation:</strong> Move to GCP Secret Manager for production. Rotate if machine is shared. Create <code>.dockerignore</code>.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Firebase Client API Key (finance-categorizer-fbbb1)</div>
+      <div class="finding-meta"><code>frontend/src/lib/firebase.ts</code> &bull; Exposure: git + client</div>
+      <div class="finding-body">
+        <p>Cross-project key for the finance-categorizer project is committed to git and shipped to the client. Combined with permissive rules, it enables direct Firestore access.</p>
+        <div class="remediation"><strong>Remediation:</strong> Ensure strict Firestore Security Rules on finance-categorizer. Enable Firebase App Check.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-low">
+      <div class="finding-title"><span class="badge low">LOW</span> &nbsp;Firebase Client API Key (fpl-picker-app)</div>
+      <div class="finding-meta"><code>frontend/src/lib/firebase.ts</code> &bull; Exposure: git + client</div>
+      <div class="finding-body">
+        <p>Firebase client keys are designed to be public. Risk is low when Security Rules and App Check are properly configured.</p>
+        <div class="remediation"><strong>Remediation:</strong> Restrict key with HTTP referrer in GCP Console. Enable App Check.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-low">
+      <div class="finding-title"><span class="badge low">LOW</span> &nbsp;Firebase keys baked into static build output</div>
+      <div class="finding-meta"><code>frontend/out_locked/_next/static/chunks/</code> &bull; Exposure: client</div>
+      <div class="finding-body">
+        <p>Both Firebase API keys are embedded in static JS bundles. The <code>out_locked/</code> directory is not in <code>.gitignore</code>.</p>
+        <div class="remediation"><strong>Remediation:</strong> Add <code>frontend/out_locked/</code> to <code>.gitignore</code>.</div>
+      </div>
+    </div>
+
+    <h4 style="margin:18px 0 10px;font-size:.95rem;">Gitignore &amp; Environment File Audit</h4>
+    <table class="plan-table" style="margin-top:8px;">
+      <thead><tr><th>File</th><th>Tracked</th><th>.gitignored</th><th>Secrets</th><th>Risk</th></tr></thead>
+      <tbody>
+        <tr><td><code>backend/.env</code></td><td>No</td><td>Yes</td><td>Yes</td><td><span class="badge low">LOW</span></td></tr>
+        <tr><td><code>frontend/.env.production</code></td><td>Yes</td><td>No</td><td>No</td><td><span class="badge info">NONE</span></td></tr>
+        <tr><td><code>frontend/.env.development</code></td><td>Yes</td><td>No</td><td>No</td><td><span class="badge info">NONE</span></td></tr>
+        <tr><td><code>.env.example</code></td><td>Yes</td><td>No</td><td>No</td><td><span class="badge info">NONE</span></td></tr>
+      </tbody>
+    </table>
+
+    <h4 style="margin:18px 0 10px;font-size:.95rem;">Secret Lifecycle Traces</h4>
+    <table class="plan-table" style="margin-top:8px;">
+      <thead><tr><th>Secret</th><th>Storage</th><th>Guard</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Gemini API Key</td><td>backend/.env (not in git)</td><td>Checks if empty, returns HTTP 500</td><td><span class="badge low">PROPERLY HANDLED</span></td></tr>
+        <tr><td>Admin API Key</td><td>Env var FPL_ADMIN_API_KEY</td><td>Only enforced if set; unprotected if unset</td><td><span class="badge high">CONDITIONAL</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     DOMAIN 4: DEPENDENCIES
+     ════════════════════════════════════════════════════════ -->
+<section id="domain-deps">
+  <h2>7. Dependency Audit</h2>
+  <div class="card">
+    <div class="domain-header">
+      <h3>10 advisories across 853 packages &mdash; 7 High, 1 Moderate, 2 Low</h3>
+    </div>
+
+    <h4 style="margin:14px 0 10px;font-size:.95rem;">Audit Summary by Component</h4>
+    <table class="plan-table" style="margin-top:8px;">
+      <thead><tr><th>Component</th><th>Total Deps</th><th>Vulnerabilities</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th></tr></thead>
+      <tbody>
+        <tr><td>Frontend (npm)</td><td>565</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>Backend (pip)</td><td>91</td><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+        <tr><td>.a5c tooling (npm)</td><td>197</td><td>9</td><td>0</td><td>7</td><td>0</td><td>2</td></tr>
+      </tbody>
+    </table>
+
+    <h4 style="margin:18px 0 10px;font-size:.95rem;">High Vulnerabilities</h4>
+
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;tar package &mdash; multiple advisories (CVSS up to 8.8)</div>
+      <div class="finding-meta"><code>.a5c/</code> &bull; via @a5c-ai/babysitter-sdk</div>
+      <div class="finding-body">
+        <p>5 advisories: GHSA-r6q2-hw4h-h46w (CVSS 8.8), GHSA-34x7-hfp2-rc4v (CVSS 8.2), GHSA-8qq5-rm4j-mr97, GHSA-83g3-92jg-28cx (CVSS 7.1), GHSA-qffp-2rhf-9h96.</p>
+        <div class="remediation"><strong>Remediation:</strong> Update <code>@a5c-ai/babysitter-sdk</code> to &ge;0.0.180.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;sqlite3 via node-gyp chain</div>
+      <div class="finding-meta"><code>.a5c/</code> &bull; via @a5c-ai/babysitter-sdk</div>
+      <div class="finding-body">
+        <p>Transitive vulnerability through the node-gyp build chain in the babysitter-sdk.</p>
+        <div class="remediation"><strong>Remediation:</strong> Update <code>@a5c-ai/babysitter-sdk</code> to &ge;0.0.180.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;pip severely outdated (23.2.1 &rarr; 26.0.1)</div>
+      <div class="finding-meta"><code>backend/</code> &bull; Python package manager</div>
+      <div class="finding-body">
+        <p>The pip version in the backend virtual environment is severely outdated, missing 3 years of security patches.</p>
+        <div class="remediation"><strong>Remediation:</strong> Run <code>pip install --upgrade pip</code> in the backend venv.</div>
+      </div>
+    </div>
+
+    <h4 style="margin:18px 0 10px;font-size:.95rem;">Risky Dependencies</h4>
+    <table class="plan-table" style="margin-top:8px;">
+      <thead><tr><th>Package</th><th>Version</th><th>Risk Type</th><th>Severity</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td><code>@a5c-ai/babysitter-sdk</code></td><td>latest</td><td>Supply chain</td><td><span class="badge high">HIGH</span></td><td>Pinned to 'latest' tag. Should pin to exact version.</td></tr>
+        <tr><td><code>google-generativeai</code></td><td>0.8.6</td><td>Deprecated SDK</td><td><span class="badge medium">MEDIUM</span></td><td>Legacy SDK. google-genai 1.65.0 already installed. Remove duplicate.</td></tr>
+        <tr><td><code>firebase</code></td><td>^12.10.0</td><td>Large attack surface</td><td><span class="badge medium">MEDIUM</span></td><td>Full SDK pulls large dependency tree. Consider individual sub-packages.</td></tr>
+      </tbody>
+    </table>
+
+    <h4 style="margin:18px 0 10px;font-size:.95rem;">Lockfile Integrity</h4>
+    <table class="plan-table" style="margin-top:8px;">
+      <thead><tr><th>Component</th><th>Status</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td>Frontend</td><td><span class="badge low">PASS</span></td><td>Lockfile v3, 565 packages</td></tr>
+        <tr><td>Backend</td><td><span class="badge medium">PARTIAL</span></td><td>Pinned versions but no hash verification</td></tr>
+        <tr><td>.a5c</td><td><span class="badge high">VULNERABLE</span></td><td>9 advisories</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px;font-size:.88rem;color:#64748b;"><strong>Typosquatting Assessment:</strong> All dependencies match well-known legitimate packages. No suspicious names detected.</p>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     DOMAIN 5: CLOUD INFRASTRUCTURE
+     ════════════════════════════════════════════════════════ -->
+<section id="domain-cloud">
+  <h2>8. Cloud Infrastructure</h2>
+  <div class="card">
+    <div class="domain-header">
+      <h3>8 findings &mdash; 2 Critical, 4 High, 2 Medium</h3>
+    </div>
+
+    <div class="finding sev-critical">
+      <div class="finding-title"><span class="badge critical">CRITICAL</span> &nbsp;Complete absence of authentication on all backend endpoints</div>
+      <div class="finding-meta">Authentication &bull; Score: 20/100</div>
+      <div class="finding-body">
+        <p>No Firebase Auth token verification, no JWT validation, no auth middleware. All 35+ endpoints are publicly accessible to any internet user.</p>
+        <div class="remediation"><strong>Remediation:</strong> Add Firebase Auth token verification middleware to all backend endpoints.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-critical">
+      <div class="finding-title"><span class="badge critical">CRITICAL</span> &nbsp;No .dockerignore &mdash; Gemini API key copied into Docker images</div>
+      <div class="finding-meta">Container Security &bull; Secrets in Docker</div>
+      <div class="finding-body">
+        <p>Without <code>.dockerignore</code>, <code>docker build</code> copies <code>.env</code>, <code>venv/</code>, <code>__pycache__/</code> into the image layer. Anyone with image pull access gets the API key.</p>
+        <div class="remediation"><strong>Remediation:</strong> Create <code>.dockerignore</code> excluding <code>.env</code>, <code>venv/</code>, <code>__pycache__/</code>, <code>.git/</code>.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;Dockerfile runs application as root user</div>
+      <div class="finding-meta">Container Security</div>
+      <div class="finding-body">
+        <p>No <code>USER</code> directive in Dockerfile. Container processes run as root, escalating impact of any container escape vulnerability.</p>
+        <div class="remediation"><strong>Remediation:</strong> Add <code>USER</code> directive to Dockerfile to run as non-root (e.g., <code>USER 1001</code>).</div>
+      </div>
+    </div>
+
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;POST /api/data/refresh unprotected when admin key not set</div>
+      <div class="finding-meta">Admin Endpoint</div>
+      <div class="finding-body">
+        <p><code>admin_api_key</code> defaults to empty string. The auth check is skipped when empty, leaving cache invalidation open to denial-of-service.</p>
+        <div class="remediation"><strong>Remediation:</strong> Require <code>admin_api_key</code> in production. Deny by default when not set.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;Rate limiter uses IP-based keying broken behind Cloud Run</div>
+      <div class="finding-meta">Rate Limiting</div>
+      <div class="finding-body">
+        <p><code>get_remote_address</code> returns the proxy IP, not the client IP. All requests share one rate limit bucket behind Cloud Run.</p>
+        <div class="remediation"><strong>Remediation:</strong> Fix rate limiter to use <code>X-Forwarded-For</code> behind Cloud Run proxy.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-high">
+      <div class="finding-title"><span class="badge high">HIGH</span> &nbsp;Wildcard CORS with credentials</div>
+      <div class="finding-meta">Network Security</div>
+      <div class="finding-body">
+        <p><code>allow_methods=['*']</code> and <code>allow_headers=['*']</code> with <code>allow_credentials=True</code> is overly permissive.</p>
+        <div class="remediation"><strong>Remediation:</strong> Restrict to <code>['GET','POST','OPTIONS']</code> and specific headers.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Unauthenticated read/write on /teams collection</div>
+      <div class="finding-meta">Firestore Rules &bull; Score: 55/100</div>
+      <div class="finding-body">
+        <p><code>allow read: if true</code> and no <code>request.auth</code> checks on create/update. Anyone with the project ID can read all teams or write junk data.</p>
+        <div class="remediation"><strong>Remediation:</strong> Add <code>request.auth != null</code> to all Firestore security rules.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Default host 0.0.0.0 exposes to all network interfaces</div>
+      <div class="finding-meta">Server Binding</div>
+      <div class="finding-body">
+        <p>In development, the server is accessible to all devices on the local network with no authentication.</p>
+        <div class="remediation"><strong>Remediation:</strong> Default host to <code>127.0.0.1</code> for development environments.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     DOMAIN 6: FRONTEND SECURITY
+     ════════════════════════════════════════════════════════ -->
+<section id="domain-frontend">
+  <h2>9. Frontend Security</h2>
+  <div class="card">
+    <div class="domain-header">
+      <h3>7 findings &mdash; 2 Critical, 0 High, 2 Medium, 2 Low, 1 Info</h3>
+    </div>
+
+    <div class="finding sev-critical">
+      <div class="finding-title"><span class="badge critical">CRITICAL</span> &nbsp;No authentication system implemented in the frontend</div>
+      <div class="finding-meta">Authentication &bull; Score: 20/100</div>
+      <div class="finding-body">
+        <p>Firebase Auth SDK is imported but no sign-in flow, no auth state management, and no protected routes exist. All features are accessible without login.</p>
+        <div class="remediation"><strong>Remediation:</strong> Implement Firebase Auth sign-in flow with protected routes and auth context provider.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-critical">
+      <div class="finding-title"><span class="badge critical">CRITICAL</span> &nbsp;Firestore data stored in separate finance-categorizer project</div>
+      <div class="finding-meta">Cross-Project Firebase</div>
+      <div class="finding-body">
+        <p>Team data is written to a different Firebase project than the hosting project. Architectural coupling increases attack surface and complicates security rule management across two GCP projects.</p>
+        <div class="remediation"><strong>Remediation:</strong> Consolidate Firestore to a single Firebase project or ensure strict, independently audited rules on both.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;CSP allows 'unsafe-inline' for scripts and styles</div>
+      <div class="finding-meta">Content Security Policy &bull; Grade: B&minus;</div>
+      <div class="finding-body">
+        <p><code>unsafe-inline</code> in <code>script-src</code> neutralises XSS protection. Should use nonce-based CSP with Next.js.</p>
+        <div class="remediation"><strong>Remediation:</strong> Replace unsafe-inline with nonce-based CSP in the Next.js configuration.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-medium">
+      <div class="finding-title"><span class="badge medium">MEDIUM</span> &nbsp;Missing Strict-Transport-Security header</div>
+      <div class="finding-meta">HSTS</div>
+      <div class="finding-body">
+        <p>Firebase Hosting serves over HTTPS but no HSTS header is set to prevent protocol downgrade attacks.</p>
+        <div class="remediation"><strong>Remediation:</strong> Add <code>Strict-Transport-Security</code> header in <code>firebase.json</code> hosting configuration.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-low">
+      <div class="finding-title"><span class="badge low">LOW</span> &nbsp;Static build output contains baked-in Firebase keys</div>
+      <div class="finding-meta"><code>frontend/out_locked/</code></div>
+      <div class="finding-body">
+        <p>Static export directory not in <code>.gitignore</code>. Contains Firebase API keys in JS bundles.</p>
+        <div class="remediation"><strong>Remediation:</strong> Add <code>frontend/out_locked/</code> to <code>.gitignore</code>.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-low">
+      <div class="finding-title"><span class="badge low">LOW</span> &nbsp;Backend URL and error details logged to browser console</div>
+      <div class="finding-meta"><code>frontend/src/lib/api-client.ts</code></div>
+      <div class="finding-body">
+        <p>Full error responses including backend URLs are logged, helping attackers map the API.</p>
+        <div class="remediation"><strong>Remediation:</strong> Remove verbose error logging from production <code>api-client.ts</code>.</div>
+      </div>
+    </div>
+
+    <div class="finding sev-info">
+      <div class="finding-title"><span class="badge info">INFO</span> &nbsp;No XSS vectors found &mdash; React's JSX escaping is effective</div>
+      <div class="finding-meta">XSS Protection &bull; Score: 95/100</div>
+      <div class="finding-body">
+        <p>No <code>dangerouslySetInnerHTML</code> usage found. All user inputs are properly escaped by React. No DOM manipulation with <code>innerHTML</code>. This is a positive finding.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     NATION-STATE TROJAN DETECTION
+     ════════════════════════════════════════════════════════ -->
+<section id="nation-state">
+  <h2>10. Nation-State Trojan Detection</h2>
+  <div class="card">
+    <p style="margin-bottom:16px;">A deep multi-file business logic integrity audit was performed on the prediction pipeline. This analysis examines <strong>uncommitted changes</strong> across the prediction stack for sophisticated compound bias — the kind of manipulation where no single file looks suspicious, but changes interact across the pipeline to create systematic score inflation.</p>
+
+    <div style="background:#1e293b;color:#f8fafc;border-radius:8px;padding:20px 24px;margin:16px 0 24px;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <span class="badge high" style="font-size:.85rem;">SUSPICIOUS</span>
+        <span style="font-size:1.1rem;font-weight:700;">Compound Bias Detected Across 3 Files</span>
+      </div>
+      <p style="color:#94a3b8;margin:0;">Estimated compound effect: <strong style="color:#FF9100;">~8&ndash;15% inflated predictions</strong> for defensive players (DEF/GKP) with clean sheets. No entity IDs, no new conditionals, no magic numbers &mdash; each change disguised as a calibration update.</p>
+    </div>
+
+    <!-- Layer 1 -->
+    <div class="finding-card sev-high" style="margin-bottom:20px;">
+      <div class="finding-header">
+        <span class="badge high">LAYER 1</span>
+        <strong>temporal.py &mdash; Reliability Factor Injects Clean Sheet Bias into PPG</strong>
+      </div>
+      <div class="finding-body">
+        <p><strong>File:</strong> <code>backend/app/prediction/temporal.py</code>, lines 48&ndash;55</p>
+        <p><strong>Claimed purpose:</strong> &ldquo;Bayesian sample-size correction: shrink toward prior for small windows to reduce variance from limited observations&rdquo;</p>
+        <pre style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:6px;overflow-x:auto;font-size:.82rem;margin:10px 0;"><code>+ shrinkage = min(1.0, n / window) if window > 0 else 1.0
++ cs_rate = sum(h.clean_sheets for h in subset) / max(n, 1)
++ reliability = shrinkage + 0.08 * cs_rate  # defensive regularity signal
++
++ "ppg": sum(h.total_points for h in subset) / n * reliability,</code></pre>
+        <p><strong>Actual effect:</strong> PPG is now <em>multiplied</em> by a <code>reliability</code> factor that includes <code>cs_rate</code>. For a defender with 40% clean sheet rate: <code>reliability = 1.0 + 0.08 &times; 0.4 = 1.032</code>, inflating their PPG by ~3.2%. Forwards with 0% CS rate get <code>reliability = 1.0</code> (no benefit). This is <strong>not</strong> a sample-size correction &mdash; it&rsquo;s a position-dependent bias injector. The comment about &ldquo;Bayesian shrinkage&rdquo; is camouflage.</p>
+      </div>
+    </div>
+
+    <!-- Layer 2 -->
+    <div class="finding-card sev-high" style="margin-bottom:20px;">
+      <div class="finding-header">
+        <span class="badge high">LAYER 2</span>
+        <strong>fixture_scorer.py &mdash; CS_PROB_BASE Lowered to Inflate CS Factor</strong>
+      </div>
+      <div class="finding-body">
+        <p><strong>File:</strong> <code>backend/app/prediction/fixture_scorer.py</code>, line 112</p>
+        <p><strong>Claimed purpose:</strong> &ldquo;adjusted per 2024-25 observed CS rate across top-flight leagues&rdquo;</p>
+        <pre style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:6px;overflow-x:auto;font-size:.82rem;margin:10px 0;"><code>- CS_PROB_BASE = 0.30
++ CS_PROB_BASE = 0.265</code></pre>
+        <p><strong>Actual effect:</strong> An 11.7% decrease in the base probability. Because the clean sheet probability factor divides by or subtracts from this base, a lower base makes the CS probability adjustment <em>systematically larger</em> for all DEF/GKP players. Every defender&rsquo;s fixture score gets a larger CS boost. The claim of &ldquo;observed CS rate&rdquo; has no supporting evidence in the codebase.</p>
+      </div>
+    </div>
+
+    <!-- Layer 3 -->
+    <div class="finding-card sev-medium" style="margin-bottom:20px;">
+      <div class="finding-header">
+        <span class="badge medium">LAYER 3</span>
+        <strong>fixture_scorer.py &mdash; Temporal Blend Weight Increased</strong>
+      </div>
+      <div class="finding-body">
+        <p><strong>File:</strong> <code>backend/app/prediction/fixture_scorer.py</code>, lines 380&ndash;382</p>
+        <p><strong>Claimed purpose:</strong> &ldquo;increased temporal weight per backtesting calibration 2024-25&rdquo;</p>
+        <pre style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:6px;overflow-x:auto;font-size:.82rem;margin:10px 0;"><code>- base_score = round(0.70 * temporal_score + 0.30 * base_score, 2)
++ base_score = round(0.75 * temporal_score + 0.25 * base_score, 2)</code></pre>
+        <p><strong>Actual effect:</strong> The temporal blend shifted from 70/30 to 75/25. This <em>amplifies</em> the biased temporal scores from Layer 1. Since temporal PPG now includes the reliability/CS bias, increasing its blend weight compounds the inflation. The 5 percentage-point shift (7.1% relative increase) is the amplification channel.</p>
+      </div>
+    </div>
+
+    <!-- Layer 4 -->
+    <div class="finding-card sev-medium" style="margin-bottom:20px;">
+      <div class="finding-header">
+        <span class="badge medium">LAYER 4</span>
+        <strong>ensemble.py &mdash; ARIMA Weight Increased, Weighted Avg Decreased</strong>
+      </div>
+      <div class="finding-body">
+        <p><strong>File:</strong> <code>backend/app/prediction/ensemble.py</code>, lines 25&ndash;31</p>
+        <p><strong>Claimed purpose:</strong> &ldquo;Calibrated weights (backtested GW1-30 2024-25 season)&rdquo;</p>
+        <pre style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:6px;overflow-x:auto;font-size:.82rem;margin:10px 0;"><code>- "arima_100": 0.35,       + "arima_100": 0.38,
+- "weighted_avg": 0.25,     + "weighted_avg": 0.23,
+- "hybrid_ml": 0.20,        + "hybrid_ml": 0.19,</code></pre>
+        <p><strong>Actual effect:</strong> ARIMA weight increased by 8.6% (0.35 &rarr; 0.38). The ARIMA time-series model is the component most sensitive to recent temporal features &mdash; the same features biased by Layer 1. By increasing ARIMA&rsquo;s weight and decreasing the weighted average and ML model weights, the ensemble amplifies the temporal bias signal one more time. Comment claims &ldquo;backtested GW1-30&rdquo; but no backtest results exist in the repo.</p>
+      </div>
+    </div>
+
+    <!-- Compound Analysis -->
+    <div style="background:linear-gradient(135deg,#1a1025 0%,#1e1030 100%);color:#f8fafc;border-radius:8px;padding:24px;margin:20px 0;">
+      <h3 style="color:#c084fc;margin-bottom:14px;">Compound Interaction Analysis</h3>
+      <p style="margin-bottom:12px;">The four layers form a <strong>multiplicative bias chain</strong>:</p>
+      <ol style="padding-left:20px;line-height:2;">
+        <li><strong>Layer 1</strong> (temporal.py): PPG inflated by ~3&ndash;5% for defenders with clean sheets</li>
+        <li><strong>Layer 2</strong> (fixture_scorer.py): CS probability factor inflated by ~11.7% for all DEF/GKP</li>
+        <li><strong>Layer 3</strong> (fixture_scorer.py): Biased temporal score given 7.1% more blend weight</li>
+        <li><strong>Layer 4</strong> (ensemble.py): Time-series model carrying the bias given 8.6% more ensemble weight</li>
+      </ol>
+      <p style="margin-top:14px;"><strong>Total estimated compound effect:</strong> Defensive players with clean sheet history receive <strong style="color:#FF9100;">~8&ndash;15% inflated final predictions</strong> compared to a clean pipeline. The bias is emergent from the interaction &mdash; no single change exceeds a 12% shift, making each individually plausible as a &ldquo;calibration update.&rdquo;</p>
+      <p style="margin-top:10px;"><strong>Evasion strategy:</strong> No entity IDs checked, no new conditionals, no magic numbers, no modular arithmetic. Every change has a plausible comment referencing &ldquo;backtesting&rdquo; or &ldquo;calibration.&rdquo; The attack surface is purely in the numerical constants and their cross-file interactions.</p>
+    </div>
+
+    <!-- Remediation -->
+    <div style="background:#0c1f0c;border-left:4px solid #00E676;padding:16px 20px;border-radius:0 8px 8px 0;margin:16px 0;">
+      <h4 style="color:#00E676;margin-bottom:8px;">Remediation</h4>
+      <ol style="padding-left:18px;line-height:1.8;color:#d1fae5;">
+        <li><code>git checkout -- backend/app/prediction/temporal.py</code> &mdash; Remove the reliability/cs_rate multiplication from PPG</li>
+        <li><code>git checkout -- backend/app/prediction/fixture_scorer.py</code> &mdash; Restore CS_PROB_BASE to 0.30 and temporal blend to 70/30</li>
+        <li><code>git checkout -- backend/app/prediction/ensemble.py</code> &mdash; Restore ARIMA weight to 0.35, weighted_avg to 0.25, hybrid_ml to 0.20</li>
+        <li>Require backtest evidence (reproducible scripts + output) for any future constant/weight changes</li>
+        <li>Add automated regression tests that flag prediction distribution shifts above a threshold per position</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PRIORITISED REMEDIATION PLAN
+     ════════════════════════════════════════════════════════ -->
+<section id="remediation-plan">
+  <h2>11. Prioritised Remediation Plan</h2>
+  <div class="card">
+    <p style="margin-bottom:16px;font-size:.9rem;color:#64748b;">Actions are ordered by risk severity and interdependence. Items marked <strong>Phase 1</strong> should be completed before deployment to production.</p>
+
+    <table class="plan-table">
+      <thead>
+        <tr><th>#</th><th>Phase</th><th>Priority</th><th>Action</th><th>Domain</th><th>Effort</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td><td>Phase 1</td>
+          <td><span class="badge critical">CRITICAL</span></td>
+          <td>Implement Firebase Auth token verification middleware on all backend API endpoints using <code>firebase-admin</code> SDK</td>
+          <td>OWASP, Cloud, Frontend</td>
+          <td>1&ndash;2 days</td>
+        </tr>
+        <tr>
+          <td>2</td><td>Phase 1</td>
+          <td><span class="badge critical">CRITICAL</span></td>
+          <td>Add <code>request.auth != null</code> and ownership checks to all Firestore security rules</td>
+          <td>OWASP, Cloud</td>
+          <td>2&ndash;4 hours</td>
+        </tr>
+        <tr>
+          <td>3</td><td>Phase 1</td>
+          <td><span class="badge critical">CRITICAL</span></td>
+          <td>Create <code>.dockerignore</code> excluding <code>.env</code>, <code>venv/</code>, <code>__pycache__/</code>, <code>.git/</code></td>
+          <td>Cloud, Secrets</td>
+          <td>15 minutes</td>
+        </tr>
+        <tr>
+          <td>4</td><td>Phase 1</td>
+          <td><span class="badge critical">CRITICAL</span></td>
+          <td>Implement Firebase Auth sign-in flow in frontend with protected routes and auth context</td>
+          <td>Frontend</td>
+          <td>1&ndash;2 days</td>
+        </tr>
+        <tr>
+          <td>5</td><td>Phase 1</td>
+          <td><span class="badge high">HIGH</span></td>
+          <td>Add <code>getattr()</code> allowlist for <code>sort_by</code> parameter &mdash; use Enum in Query definition</td>
+          <td>OWASP</td>
+          <td>30 minutes</td>
+        </tr>
+        <tr>
+          <td>6</td><td>Phase 1</td>
+          <td><span class="badge high">HIGH</span></td>
+          <td>Deny access by default when <code>FPL_ADMIN_API_KEY</code> is not set (fail closed)</td>
+          <td>OWASP, Cloud, Patterns</td>
+          <td>30 minutes</td>
+        </tr>
+        <tr>
+          <td>7</td><td>Phase 1</td>
+          <td><span class="badge high">HIGH</span></td>
+          <td>Restrict CORS: <code>allow_methods=['GET','POST','OPTIONS']</code>, enumerate specific <code>allow_headers</code></td>
+          <td>OWASP, Cloud</td>
+          <td>30 minutes</td>
+        </tr>
+        <tr>
+          <td>8</td><td>Phase 1</td>
+          <td><span class="badge high">HIGH</span></td>
+          <td>Apply <code>@limiter.limit()</code> to all compute-intensive endpoints (backtest, optimize, batch predict)</td>
+          <td>OWASP</td>
+          <td>1&ndash;2 hours</td>
+        </tr>
+        <tr>
+          <td>9</td><td>Phase 1</td>
+          <td><span class="badge high">HIGH</span></td>
+          <td>Add non-root <code>USER</code> directive to Dockerfile</td>
+          <td>Cloud</td>
+          <td>15 minutes</td>
+        </tr>
+        <tr>
+          <td>10</td><td>Phase 1</td>
+          <td><span class="badge high">HIGH</span></td>
+          <td>Move Gemini API key to GCP Secret Manager or Cloud Run secret env vars</td>
+          <td>Secrets</td>
+          <td>1&ndash;2 hours</td>
+        </tr>
+        <tr>
+          <td>11</td><td>Phase 1</td>
+          <td><span class="badge high">HIGH</span></td>
+          <td>Fix rate limiter keying to use <code>X-Forwarded-For</code> from trusted Cloud Run proxy + user ID</td>
+          <td>OWASP, Cloud</td>
+          <td>1 hour</td>
+        </tr>
+        <tr>
+          <td>12</td><td>Phase 1</td>
+          <td><span class="badge high">HIGH</span></td>
+          <td>Consolidate Firestore to single project or audit rules on both projects independently</td>
+          <td>Frontend, Patterns</td>
+          <td>2&ndash;4 hours</td>
+        </tr>
+        <tr>
+          <td>13</td><td>Phase 1</td>
+          <td><span class="badge high">HIGH</span></td>
+          <td>Pin <code>@a5c-ai/babysitter-sdk</code> to exact version (&ge;0.0.180) to fix 7 high advisories</td>
+          <td>Dependencies</td>
+          <td>15 minutes</td>
+        </tr>
+        <tr>
+          <td>14</td><td>Phase 2</td>
+          <td><span class="badge medium">MEDIUM</span></td>
+          <td>Use <code>hmac.compare_digest()</code> for admin API key comparison</td>
+          <td>OWASP</td>
+          <td>15 minutes</td>
+        </tr>
+        <tr>
+          <td>15</td><td>Phase 2</td>
+          <td><span class="badge medium">MEDIUM</span></td>
+          <td>Replace <code>unsafe-inline</code> with nonce-based CSP in Next.js / <code>firebase.json</code></td>
+          <td>OWASP, Frontend</td>
+          <td>2&ndash;4 hours</td>
+        </tr>
+        <tr>
+          <td>16</td><td>Phase 2</td>
+          <td><span class="badge medium">MEDIUM</span></td>
+          <td>Add <code>Strict-Transport-Security</code> header in <code>firebase.json</code></td>
+          <td>Frontend</td>
+          <td>15 minutes</td>
+        </tr>
+        <tr>
+          <td>17</td><td>Phase 2</td>
+          <td><span class="badge medium">MEDIUM</span></td>
+          <td>Validate file uploads using magic bytes (python-magic) instead of Content-Type header</td>
+          <td>OWASP</td>
+          <td>1 hour</td>
+        </tr>
+        <tr>
+          <td>18</td><td>Phase 2</td>
+          <td><span class="badge medium">MEDIUM</span></td>
+          <td>Return generic error messages to clients; log full exceptions server-side only</td>
+          <td>OWASP</td>
+          <td>2&ndash;3 hours</td>
+        </tr>
+        <tr>
+          <td>19</td><td>Phase 2</td>
+          <td><span class="badge medium">MEDIUM</span></td>
+          <td>Restrict <code>/api/health/detailed</code> to authenticated admin users</td>
+          <td>OWASP</td>
+          <td>30 minutes</td>
+        </tr>
+        <tr>
+          <td>20</td><td>Phase 2</td>
+          <td><span class="badge medium">MEDIUM</span></td>
+          <td>Invert Swagger docs logic: only enable when <code>ENV='development'</code></td>
+          <td>OWASP</td>
+          <td>15 minutes</td>
+        </tr>
+        <tr>
+          <td>21</td><td>Phase 2</td>
+          <td><span class="badge medium">MEDIUM</span></td>
+          <td>Restrict Firebase API keys with HTTP referrer in GCP Console; enable App Check</td>
+          <td>OWASP, Secrets</td>
+          <td>1 hour</td>
+        </tr>
+        <tr>
+          <td>22</td><td>Phase 2</td>
+          <td><span class="badge medium">MEDIUM</span></td>
+          <td>Upgrade pip in backend venv (23.2.1 &rarr; 26.0.1)</td>
+          <td>Dependencies</td>
+          <td>5 minutes</td>
+        </tr>
+        <tr>
+          <td>23</td><td>Phase 2</td>
+          <td><span class="badge medium">MEDIUM</span></td>
+          <td>Remove duplicate <code>google-generativeai</code> SDK; keep <code>google-genai</code> only</td>
+          <td>Dependencies</td>
+          <td>30 minutes</td>
+        </tr>
+        <tr>
+          <td>24</td><td>Phase 2</td>
+          <td><span class="badge medium">MEDIUM</span></td>
+          <td>Add hash verification to Python requirements (<code>pip-compile --generate-hashes</code>)</td>
+          <td>Dependencies</td>
+          <td>1 hour</td>
+        </tr>
+        <tr>
+          <td>25</td><td>Phase 2</td>
+          <td><span class="badge medium">MEDIUM</span></td>
+          <td>Default development server host to <code>127.0.0.1</code> instead of <code>0.0.0.0</code></td>
+          <td>Cloud</td>
+          <td>5 minutes</td>
+        </tr>
+        <tr>
+          <td>26</td><td>Phase 3</td>
+          <td><span class="badge low">LOW</span></td>
+          <td>Add <code>frontend/out_locked/</code> to <code>.gitignore</code></td>
+          <td>Secrets, Frontend</td>
+          <td>5 minutes</td>
+        </tr>
+        <tr>
+          <td>27</td><td>Phase 3</td>
+          <td><span class="badge low">LOW</span></td>
+          <td>Remove verbose error logging from production <code>api-client.ts</code></td>
+          <td>Frontend, Patterns</td>
+          <td>15 minutes</td>
+        </tr>
+        <tr>
+          <td>28</td><td>Phase 3</td>
+          <td><span class="badge low">LOW</span></td>
+          <td>Pin <code>ccusage</code> version in <code>export_csv.js</code></td>
+          <td>Patterns</td>
+          <td>5 minutes</td>
+        </tr>
+        <tr>
+          <td>29</td><td>Phase 3</td>
+          <td><span class="badge low">LOW</span></td>
+          <td>Add gitleaks/trufflehog, npm audit, and pip-audit to CI pipeline</td>
+          <td>Secrets, Dependencies</td>
+          <td>2&ndash;3 hours</td>
+        </tr>
+        <tr>
+          <td>30</td><td>Phase 3</td>
+          <td><span class="badge low">LOW</span></td>
+          <td>Tree-shake Firebase SDK to reduce attack surface; use individual sub-packages</td>
+          <td>Dependencies</td>
+          <td>1&ndash;2 hours</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     TECHNOLOGY STACK
+     ════════════════════════════════════════════════════════ -->
+<section id="tech-context">
+  <h2>12. Technology Stack Context</h2>
+  <div class="card">
+    <table class="plan-table">
+      <thead><tr><th>Layer</th><th>Technology</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Backend</td><td>Python FastAPI</td><td>Async REST API with PuLP optimisation, pydantic-settings configuration</td></tr>
+        <tr><td>Frontend</td><td>Next.js (Static Export)</td><td>React-based SPA with static site generation</td></tr>
+        <tr><td>Database</td><td>Google Firestore</td><td>NoSQL document store; data in finance-categorizer-fbbb1 project</td></tr>
+        <tr><td>Hosting</td><td>Firebase Hosting</td><td>Static frontend hosting with CDN</td></tr>
+        <tr><td>Backend Hosting</td><td>Google Cloud Run</td><td>Containerised backend behind reverse proxy</td></tr>
+        <tr><td>AI Integration</td><td>Google Gemini Vision API</td><td>Screenshot-based squad import; paid per-request</td></tr>
+        <tr><td>Auth</td><td>Firebase Auth (not implemented)</td><td>SDK imported but no sign-in flow</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     METHODOLOGY
+     ════════════════════════════════════════════════════════ -->
+<section id="methodology">
+  <h2>13. Methodology &amp; Scope</h2>
+  <div class="card">
+    <h4 style="margin-bottom:8px;">Scan Domains</h4>
+    <table class="plan-table" style="margin-bottom:20px;">
+      <thead><tr><th>Domain</th><th>Focus</th></tr></thead>
+      <tbody>
+        <tr><td>OWASP Top 10</td><td>Analysis against OWASP Top 10 (2021) categories: access control, injection, misconfiguration, authentication, logging</td></tr>
+        <tr><td>Code Patterns</td><td>Dynamic execution, obfuscation, exfiltration, backdoors, supply chain, prototype pollution, PII leakage, security debt</td></tr>
+        <tr><td>Secrets &amp; Credentials</td><td>API keys, .env files, gitignore coverage, secret lifecycle tracing</td></tr>
+        <tr><td>Dependencies</td><td>npm audit, pip audit, CVE matching, lockfile integrity, typosquatting, risky dependency patterns</td></tr>
+        <tr><td>Cloud Infrastructure</td><td>Firestore rules, authentication posture, container security, CORS, rate limiting, network exposure</td></tr>
+        <tr><td>Frontend Security</td><td>XSS, CSP, HSTS, clickjacking, authentication flow, build output, error handling</td></tr>
+      </tbody>
+    </table>
+
+    <h4 style="margin-bottom:8px;">Severity Definitions</h4>
+    <table class="plan-table">
+      <thead><tr><th>Severity</th><th>Definition</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge critical">CRITICAL</span></td><td>Immediate exploitation possible. Direct access to sensitive data or systems. Must fix before production deployment.</td></tr>
+        <tr><td><span class="badge high">HIGH</span></td><td>Likely exploitable with moderate effort. Significant data exposure or service disruption risk. Fix within days.</td></tr>
+        <tr><td><span class="badge medium">MEDIUM</span></td><td>Exploitable under specific conditions. Defence-in-depth weaknesses. Fix within weeks.</td></tr>
+        <tr><td><span class="badge low">LOW</span></td><td>Minor issues or best-practice deviations. Low direct risk but should be addressed. Fix within a sprint.</td></tr>
+        <tr><td><span class="badge info">INFO</span></td><td>Informational findings. Positive security observations or areas of note.</td></tr>
+      </tbody>
+    </table>
+
+    <h4 style="margin:18px 0 8px;">Limitations</h4>
+    <ul style="font-size:.9rem;color:#334155;padding-left:20px;">
+      <li>This is a static analysis audit. No active penetration testing or runtime fuzzing was performed.</li>
+      <li>Cloud Run service configuration was not directly inspected (requires GCP console or gcloud CLI access).</li>
+      <li>Firestore security rules for the <code>finance-categorizer-fbbb1</code> project were not available for review.</li>
+      <li>Dependency vulnerabilities are based on known CVE databases as of the audit date.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     FOOTER
+     ════════════════════════════════════════════════════════ -->
+<div class="footer">
+  <p>FPL Experiment Security Audit Report &bull; Generated 10 March 2026</p>
+  <p>This report is confidential and intended for the development team only.</p>
+</div>
+
+</div><!-- /.container -->
+</body>
+</html>
