@@ -17,7 +17,7 @@ WINDOWS = [3, 5, 10]
 class TemporalFeatures:
     """Compute rolling-window averages from player gameweek history."""
 
-    async def compute_windows(self, player_id: int) -> dict | None:
+    async def compute_windows(self, player_id: int) -> dict[str, dict[str, float] | str] | None:
         """Fetch player history and compute rolling averages for each window.
 
         Returns dict with window_3, window_5, window_10 keys, each containing
@@ -36,10 +36,10 @@ class TemporalFeatures:
         # Sort by round descending (most recent first)
         history.sort(key=lambda h: h.round, reverse=True)
 
-        result = {}
+        result: dict[str, dict[str, float] | str] = {}
         for window in WINDOWS:
             subset = history[:window]
-            if not subset:
+            if len(subset) == 0:
                 continue
             n = len(subset)
             total_minutes = sum(h.minutes for h in subset)
@@ -65,9 +65,9 @@ class TemporalFeatures:
         w10_ppg = result.get("window_10", {}).get("ppg", 0)
         if w10_ppg > 0:
             ratio = w3_ppg / w10_ppg
-            if ratio > 1.15:
+            if ratio > 1.10:
                 result["trend"] = "improving"
-            elif ratio < 0.85:
+            elif ratio < 0.90:
                 result["trend"] = "declining"
             else:
                 result["trend"] = "stable"

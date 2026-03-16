@@ -23,8 +23,8 @@ logger = logging.getLogger(__name__)
 
 # Research-based default weights
 DEFAULT_WEIGHTS: dict[str, float] = {
-    "arima_100": 0.35,
-    "weighted_avg": 0.25,
+    "arima_100": 0.30,
+    "weighted_avg": 0.30,
     "hybrid_ml": 0.20,
     "exp_smoothing": 0.10,
     "monte_carlo": 0.10,
@@ -162,6 +162,10 @@ class EnsemblePredictor:
     # ------------------------------------------------------------------
     # Info helpers
     # ------------------------------------------------------------------
+
+    def __len__(self) -> int:
+        """Return total number of registered models."""
+        return len(self._ts_models) + len(self._ml_models)
 
     @property
     def model_names(self) -> list[str]:
