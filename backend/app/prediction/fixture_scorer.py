@@ -103,7 +103,7 @@ POSITIONAL_MIN = 0.90
 POSITIONAL_MAX = 1.15
 
 # Trend bonus factors for temporal analysis
-TREND_FACTORS: dict[str, float] = {"improving": 1.05, "declining": 0.95, "stable": 1.0}
+TREND_FACTORS: dict[str, float] = {"improving": 1.08, "declining": 0.93, "stable": 1.0}
 
 # Clean sheet baseline: ~33% of matches result in CS for average DEF
 CS_BASELINE = 0.33
@@ -144,8 +144,8 @@ class FixtureAwareScorer:
         Out-of-form players (form < PPG) are weighted 55/45 toward recent form.
         Fallback to single non-zero value when one is missing.
         """
-        form = player.form
-        ppg = player.points_per_game
+        form = max(0.0, player.form)
+        ppg = max(0.0, player.points_per_game)
 
         if form > 0 and ppg > 0:
             if form > ppg:
